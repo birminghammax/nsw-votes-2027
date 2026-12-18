@@ -163,3 +163,6 @@ __pycache__/
 .venv/
 *.egg-info/
 .env*
+.local-data/
+.pytest_cache/
+*.pyc

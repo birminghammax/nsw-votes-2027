@@ -6,6 +6,14 @@ build-backend = "setuptools.build_meta"
 name = "nsw-votes-engine"
 version = "0.1.0"
 requires-python = ">=3.11"
+dependencies = ["pg8000>=1.31,<2", "shapely>=2.0,<3", "openpyxl>=3.1,<4", "defusedxml>=0.7,<1"]
+
+[project.optional-dependencies]
+test = ["pytest>=8,<10"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
