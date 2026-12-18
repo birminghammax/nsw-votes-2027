@@ -106,8 +106,13 @@ export const getData = cache(async (): Promise<Data> =>
     }>(
       "select published_at,body,comparisons,forecast_id::text id from weekly_reports where published_at<=now() order by published_at desc",
     );
-    const [{ checked }] = await rows<{ checked: string | null }>(
-      "select max(last_checked_at) checked from sources",
+    const [{ checked, digest }] = await rows<{ checked: string | null; digest: string | null }>(
+      `select max(last_checked_at) checked, (
+        select t.digest from boundary_sets b join retrievals t on t.id=b.geometry_source
+        where b.code='NSW-2021' and t.tier='VERIFIED' and b.district_count=93
+          and (select count(*) from district_geometries g where g.retrieval_id=t.id
+               and g.boundary_code=b.code)=93
+      ) digest from sources`,
     );
     return {
       history,
@@ -118,6 +123,7 @@ export const getData = cache(async (): Promise<Data> =>
       polls,
       sources,
       checked,
+      boundaryDigest: digest,
       fieldwork:
         polls
           .flatMap((p) => (p.field_end ? [p.field_end] : []))
@@ -133,6 +139,9 @@ export const getData = cache(async (): Promise<Data> =>
     };
   }),
 );
+export const getHistoricalCoverage = () =>
+  read((rows) => rows<{ year: string; districts: number }>(sql.historicalCoverage));
+
 export const getBoundaries = () =>
   read(
     async (rows) =>

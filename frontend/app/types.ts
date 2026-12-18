@@ -103,6 +103,7 @@ export type District = {
   }[];
 };
 export type Data = {
+  boundaryDigest: string | null;
   demo: boolean;
   checked: string | null;
   fieldwork: string | null;

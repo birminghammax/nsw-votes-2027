@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   getData,
+  getHistoricalCoverage,
   getDraws,
   getBoundaries,
   closeDatabase,
@@ -64,6 +65,8 @@ test("public projection in disposable PostgreSQL", async (t) => {
     await writeFile("../.local-data/browser-test.tar.gz", bytes);
   const data = await getData();
   assert.equal(data.districts.length, 93);
+  assert.equal(data.boundaryDigest, null);
+  assert.deepEqual(await getHistoricalCoverage(), []);
   assert.equal(data.districts.filter((d) => d.places.length).length, 2);
   assert.equal(data.demo, true);
   assert.equal(data.forecast.probabilities.Labor, 0.5);

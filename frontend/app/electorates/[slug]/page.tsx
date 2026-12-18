@@ -87,7 +87,7 @@ export default async function Profile({
   params: Promise<{ slug: string }>;
 }) {
   const { slug: key } = await params;
-  const { districts, forecast, nowcast, polls } = await getData();
+  const { districts, forecast, nowcast, polls, boundaryDigest } = await getData();
   const d = districts.find((d) => slug(d.name) === key);
   if (!d) notFound();
   const local = polls.filter((p) => p.district === d.name);
@@ -114,7 +114,7 @@ export default async function Profile({
           )}
           <a href="/map">Explore the statewide map</a>
         </div>
-        <Atlas focus={d.name} />
+        <Atlas focus={d.name} boundaryDigest={boundaryDigest} />
       </div>
       <section>
         <h2>Observed local polls</h2>

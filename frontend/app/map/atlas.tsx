@@ -1,10 +1,35 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { Boundaries } from "../types";
-import type { Map as GLMap, GeoJSONSource } from "maplibre-gl";
+import type { Map as GLMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import generated from "./generated.json";
+
+const display = generated as { sourceDigest: string; url: string } | null;
+
+async function loadBoundaries(digest: string | null, signal: AbortSignal) {
+  if (display && display.sourceDigest === digest) {
+    try {
+      const res = await fetch(display.url, { signal, cache: "force-cache" });
+      if (res.ok) {
+        const value = await res.json();
+        if (value.sourceDigest === digest && complete(value)) return value;
+      }
+    } catch (error) {
+      if (signal.aborted) throw error;
+    }
+  }
+  const res = await fetch("/api/boundaries", { signal });
+  return res.ok ? res.json() : null;
+}
+
+function complete(value: Boundaries | null): value is Boundaries {
+  return value?.features?.length === 93 &&
+    new Set(value.features.map(f => f.properties.name)).size === 93;
+}
 
 type Options = {
+  boundaryDigest: string | null;
   focus?: string;
   onSelect?: (name: string) => void;
   colours?: Record<string, string>;
@@ -64,13 +89,14 @@ function View({
           if (disposed) return;
           canvas.addSource("districts", {
             type: "geojson",
-            data: { type: "FeatureCollection", features: [] },
+            data,
+            promoteId: "name",
           });
           canvas.addLayer({
             id: "seats",
             type: "fill",
             source: "districts",
-            paint: { "fill-color": ["get", "colour"] },
+            paint: { "fill-color": ["coalesce", ["feature-state", "colour"], "#ebeef0"] },
           });
           canvas.addLayer({
             id: "outlines",
@@ -78,7 +104,7 @@ function View({
             source: "districts",
             paint: {
               "line-color": "#182635",
-              "line-width": ["case", ["get", "selected"], 3, 0.65],
+              "line-width": ["case", ["boolean", ["feature-state", "selected"], false], 3, 0.65],
             },
           });
           if (onSelect)
@@ -99,20 +125,12 @@ function View({
   }, [data, onSelect]);
   useEffect(() => {
     if (!map) return;
-    const source = map.getSource<GeoJSONSource>("districts");
-    source?.setData({
-      ...data,
-      features: data.features.map((f) => ({
-        ...f,
-        properties: {
-          ...f.properties,
-          selected: f.properties.name === focus,
-          colour:
-            colours?.[f.properties.name] ??
-            (focus === f.properties.name ? "#007777" : "#ebeef0"),
-        },
-      })),
-    });
+    for (const { properties: { name } } of data.features) {
+      map.setFeatureState({ source: "districts", id: name }, {
+        selected: name === focus,
+        colour: colours?.[name] ?? (name === focus ? "#007777" : "#ebeef0"),
+      });
+    }
   }, [map, data, colours, focus]);
   useEffect(() => {
     if (map)
@@ -144,21 +162,16 @@ export default function Atlas(props: Options) {
   }, [props.onReady, data]);
   useEffect(() => {
     const request = new AbortController();
-    fetch("/api/boundaries", { signal: request.signal })
-      .then((r) => r.json())
-      .then((value: Boundaries) =>
-        set(
-          value.features?.length === 93 &&
-            new Set(value.features.map((f) => f.properties.name)).size === 93
-            ? value
-            : null,
-        ),
-      )
+    set(undefined);
+    loadBoundaries(props.boundaryDigest, request.signal)
+      .then((value) => {
+        if (!request.signal.aborted) set(complete(value) ? value : null);
+      })
       .catch(() => {
         if (!request.signal.aborted) set(null);
       });
     return () => request.abort();
-  }, []);
+  }, [props.boundaryDigest]);
   return (
     <div id="atlas" className="scroll-mt-24">
       {!data ? (
@@ -196,7 +209,11 @@ export default function Atlas(props: Options) {
               </div>
             )}
           </div>
-          <small>Boundaries · NSW Electoral Commission</small>
+          <small>
+            Boundaries © State of New South Wales through NSW Electoral Commission, 2018.{" "}
+            <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+            {" "}Adapted for display. <a href="/api/boundaries">Full-resolution GeoJSON</a>
+          </small>
         </>
       )}
     </div>

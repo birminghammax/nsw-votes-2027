@@ -33,8 +33,11 @@ function shade(value: number | null | undefined, scale = 1) {
 export default function Explorer({
   districts,
   forecast,
-}: Pick<Data, "districts" | "forecast">) {
-  const [layer, setLayer] = useState(0);
+  boundaryDigest,
+}: Pick<Data, "districts" | "forecast" | "boundaryDigest">) {
+  const [layer, setLayer] = useState(() =>
+    !districts.some(incumbent) && districts.some(baseline) ? 1 : 0,
+  );
   const [term, setTerm] = useState("");
   const [choice, choose] = useState("");
   const [focus, setFocus] = useState("");
@@ -177,6 +180,7 @@ export default function Explorer({
         </div>
       )}
       <Atlas
+        boundaryDigest={boundaryDigest}
         onReady={setReady}
         focus={focus}
         onSelect={setFocus}

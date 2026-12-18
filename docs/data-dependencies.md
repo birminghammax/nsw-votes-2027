@@ -53,6 +53,30 @@ This adapter imports candidate totals and aggregate exhaustion. Detailed round-b
 & $python -m nsw_votes.ingest boundaries .local-data/districts.geojson --reviewer $reviewer
 ```
 
+### Local display map
+
+Keep the reviewed full-resolution file in `.local-data/districts.geojson`.
+The generator checks its SHA-256 against the entry for `districts.geojson`
+under `sha256` in `.local-data/boundaries-provenance.json`. Use the
+engine's optional `map` dependencies with GEOS 3.14 or newer. From the
+repository root in PowerShell, with the virtual environment active, run
+
+```powershell
+python -m nsw_votes.display_map
+npm.cmd --prefix frontend run build -- --webpack
+```
+
+Rebuild after a boundary change. The build packages the attributed
+`districts.display.geojson` under a content hash. The browser uses this copy
+only when its source hash matches the full verified set in PostgreSQL.
+Without a matching asset the site loads `/api/boundaries`, which always
+provides the original geometry. Use the original for analysis.
+
+To refresh the historical report after updating reviewed year files, run
+`python -m model.backtest` from the repository root before building.
+Verified result counts come from the database. Scoring also requires
+the corresponding pre-election JSON snapshots.
+
 ## ABS Census · tested with the official ZIP
 
 On [ABS DataPacks](https://www.abs.gov.au/census/find-census-data/datapacks) choose 2021, General Community Profile, State Electoral Divisions (SED), New South Wales, short headers. Save the [NSW ZIP](https://www.abs.gov.au/census/find-census-data/datapacks/download/2021_GCP_SED_for_NSW_short-header.zip) unchanged as `.local-data/abs.zip`. Check its metadata and acknowledgement requirements. The file tested on 18 December 2026 had SHA-256 `1fab8d6418332e7890b93d1a6a9ed5747be3730db9988103762f228615c4befd`. Investigate changed releases before approval.

@@ -6,16 +6,16 @@ See [methods and scoring definitions](statistical-engine.md).
 
 ## 2011
 
-Unscored. Missing 2011.json and 2011.csv.
+Unscored. Final returns available for 93 districts. Missing pre-election snapshot 2011.json.
 
 ## 2015
 
-Unscored. Missing 2015.json and 2015.csv.
+Unscored. Final returns available for 93 districts. Missing pre-election snapshot 2015.json.
 
 ## 2019
 
-Unscored. Missing 2019.json and 2019.csv.
+Unscored. Final returns available for 93 districts. Missing pre-election snapshot 2019.json.
 
 ## 2023
 
-Unscored. Missing 2023.json and 2023.csv.
+Unscored. Final returns available for 93 districts. Missing pre-election snapshot 2023.json.

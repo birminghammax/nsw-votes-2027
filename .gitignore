@@ -168,6 +168,7 @@ __pycache__/
 .pytest_cache/
 *.pyc
 frontend/app/validation/generated.json
+frontend/app/map/generated.json
 frontend/.open-next/
 frontend/.wrangler/
 frontend/.dev.vars*

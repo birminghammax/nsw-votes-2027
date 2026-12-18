@@ -1,15 +1,17 @@
 import text from "./generated.json";
+import { getHistoricalCoverage } from "../data";
 export const metadata = { title: "Historical validation | NSW Votes 2027" };
 export default async function Page() {
   const years = text.split(/^## /m).slice(1);
+  const coverage = await getHistoricalCoverage();
   return (
     <article className="max-w-3xl">
       <p className="eyebrow">Model evaluation</p>
       <h1>Historical validation</h1>
       <p>
-        Each test requires a frozen pre-election snapshot and reviewed final
-        returns. Missing files leave the election unscored. Synthetic tests are
-        excluded.
+        District counts show verified final results in the database. To score a
+        forecast we also need a snapshot of the evidence available before that
+        election. Synthetic tests are excluded.
       </p>
       <p>
         We compare the election-day model with uniform swing and an equally
@@ -19,10 +21,18 @@ export default async function Page() {
       {years.map((block) => {
         const [header, ...methods] = block.trim().split(/^### /m);
         const [year, ...notes] = header.split(/\r?\n/);
+        const count = coverage.find((row) => row.year === year)?.districts ?? 0;
         return (
           <section key={year}>
             <h2>{year}</h2>
-            <p>{notes.join(" ").replaceAll("`", "")}</p>
+            <p>Verified final results for {count} of 93 districts.</p>
+            <p>
+              {methods.length
+                ? notes.join(" ").replaceAll("`", "")
+                : notes.some((line) => line.includes(year + ".json"))
+                  ? "Unscored. The pre-election snapshot is missing."
+                  : "Unscored. No completed backtest is available."}
+            </p>
             {methods.map((method) => {
               const [name, raw] = method.split("```json");
               const scores = JSON.parse(raw.split("```")[0]);

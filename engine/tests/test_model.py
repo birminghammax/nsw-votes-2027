@@ -172,3 +172,17 @@ def test_scoring_and_effects():
     assert metrics["brier"] == 0 and not any(metrics["seats"].values())
     assert metrics["calibration"] == [[0,279,0,0], [9,93,1,1]]
     assert run.road()["tipping_probability"]["Labor"][46] == 1
+
+
+def test_returns_available_without_snapshot(tmp_path):
+    from model.backtest import report
+
+    (tmp_path / "2023.csv").write_text(
+        "year,district,candidate,party,primary,tcp,elected,formal,informal,exhausted\n"
+        + "".join(f"2023,Seat {i},Candidate,Independent,100,,1,100,,\n" for i in range(93))
+    )
+    text = report(tmp_path)
+    assert "Final returns available for 93 districts." in text
+    assert "Missing pre-election snapshot 2023.json" in text
+    assert "2023.csv" not in text
+    assert "2019.csv is missing" in text

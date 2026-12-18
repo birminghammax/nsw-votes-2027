@@ -70,9 +70,16 @@ def report(root):
         year = target[:4]
         snapshot, returns = root/f"{year}.json", root/f"{year}.csv"
         lines.extend([f"## {year}", ""])
-        missing = [p.name for p in (snapshot, returns) if not p.is_file()]
-        if missing:
-            lines.extend(["Unscored. Missing " + " and ".join(missing) + ".", ""])
+        if not snapshot.is_file() or not returns.is_file():
+            notes = ["Unscored."]
+            if returns.is_file():
+                groups = results(returns.read_bytes(), year)
+                notes.append(f"Final returns available for {len(groups)} districts.")
+            else:
+                notes.append(f"Backtest returns file {returns.name} is missing.")
+            if not snapshot.is_file():
+                notes.append(f"Missing pre-election snapshot {snapshot.name}.")
+            lines.extend([" ".join(notes), ""])
             continue
         payload, raw = snapshot.read_bytes(), returns.read_bytes()
         data = json.loads(payload)

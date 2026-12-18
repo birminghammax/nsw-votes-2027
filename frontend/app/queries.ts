@@ -1,3 +1,10 @@
+export const historicalCoverage = `
+ select c.election as year, count(distinct c.district)::int as districts
+ from contests c join results r on r.contest_id=c.id
+ join retrievals t on t.id=r.retrieval_id
+ where c.house='ASSEMBLY' and r.finalised and t.tier='VERIFIED'
+ and r.available_at<=now() group by c.election`;
+
 export const publications = `
 select f.id::text, f.kind, p.published_at,f.calculated_at,f.as_of,f.model_version,
  (f.synthetic or coalesce(lower(f.statewide->>'demo')='true',false)
