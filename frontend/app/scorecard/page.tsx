@@ -24,6 +24,7 @@ export default async function Page() {
           className="overflow-auto"
         >
           <table className="min-w-[740px]">
+            <caption className="sr-only">Pollster performance and sample sizes</caption>
             <thead>
               <tr>
                 {[

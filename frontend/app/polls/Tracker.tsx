@@ -162,7 +162,7 @@ export default function Tracker({
               viewBox="0 0 840 360"
               role="img"
               aria-label={
-                metrics[metric] + " for " + key + ". Values listed below."
+                metrics[metric] + " for " + key + ". Circles show individual surveys. The line shows the average. Use the poll selector and average table below for exact values."
               }
               className="min-w-[680px] w-full"
             >
@@ -266,6 +266,7 @@ export default function Tracker({
                 aria-label="Average values"
               >
                 <table className="min-w-[420px]">
+                  <caption className="sr-only">{metrics[metric]} polling averages for {key}</caption>
                   <thead>
                     <tr>
                       <th>Published</th>

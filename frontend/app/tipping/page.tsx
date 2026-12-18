@@ -1,6 +1,7 @@
 import { getData } from "../data";
 import { slug } from "../types";
 import { pct, Empty } from "../forecast/shared";
+export const metadata = { title: "Tipping point seat | NSW Votes 2027" };
 export default async function Page() {
   const { forecast: f } = await getData();
   const ranked = Object.entries(f?.seats ?? {})
@@ -27,6 +28,7 @@ export default async function Page() {
         "No tipping frequencies are available."
       ) : (
         <table>
+          <caption className="sr-only">Probability of supplying the majority seat</caption>
           <thead>
             <tr>
               <th>District</th>

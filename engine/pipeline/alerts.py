@@ -42,14 +42,14 @@ def failure(key):
                  f"Check the workflow logs for {key} and confirm the latest valid publication.")
 
 
-def threshold(q, key):
+def threshold(q, key, configured=None):
     rows = q(f"""SELECT f.id, {PROBABILITIES} FROM publications p
         JOIN forecasts f ON f.id=p.forecast_id JOIN simulations s USING(forecast_id)
         WHERE {ELIGIBLE} AND kind='ELECTION_DAY'
         ORDER BY p.published_at DESC, f.id DESC LIMIT 2""")
     if len(rows) < 2:
         return False
-    limit = Decimal(os.getenv("ALERT_THRESHOLD_PP") or "5")
+    limit = Decimal(str(configured or os.getenv("ALERT_THRESHOLD_PP") or "5"))
     if not 0 < limit <= 100:
         raise ValueError("invalid probability alert threshold")
     lines = []

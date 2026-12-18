@@ -32,7 +32,12 @@ jobs:
         with:
           python-version: '3.13'
       - run: python -m pip install ./engine
+      - name: Process authorised admin requests
+        run: python -m pipeline.admin
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
       - run: python -m pipeline
+        if: github.event_name == 'schedule'
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           ENABLE_LLM_EXTRACTION: 'false'
@@ -43,3 +48,15 @@ jobs:
           RESEND_FROM: ${{ secrets.RESEND_FROM }}
           ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
           ALERT_THRESHOLD_PP: ${{ vars.ALERT_THRESHOLD_PP }}
+      - name: Mirror private archive when separately enabled
+        if: vars.ENABLE_R2_MIRROR == 'true'
+        run: |
+          python -m pip install 'boto3>=1.36,<2'
+          python -m pipeline.mirror
+        env:
+          ENABLE_R2_MIRROR: 'true'
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}

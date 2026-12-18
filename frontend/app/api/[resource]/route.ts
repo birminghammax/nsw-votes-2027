@@ -16,6 +16,18 @@ export async function GET(
       const draws = await getDraws(id);
       return json(draws, draws ? 200 : 404);
     }
+    if (
+      ![
+        "overview",
+        "forecast",
+        "history",
+        "polls",
+        "districts",
+        "sources",
+        "reports",
+      ].includes(resource)
+    )
+      return json({ error: "Unknown resource" }, 404);
     const data = await getData();
     switch (resource) {
       case "overview":

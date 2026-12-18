@@ -1,5 +1,6 @@
 import { getData } from "../data";
 import Paths from "./paths";
+export const metadata = { title: "The Road to 47 | NSW Votes 2027" };
 export default async function Page() {
   const { districts, forecast } = await getData();
   const seats = districts.map((d) => ({

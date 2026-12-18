@@ -1,11 +1,6 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
+import text from "./generated.json";
 export const metadata = { title: "Historical validation | NSW Votes 2027" };
 export default async function Page() {
-  const text = await readFile(
-    path.resolve(process.cwd(), "../docs/backtest-results.md"),
-    "utf8",
-  );
   const years = text.split(/^## /m).slice(1);
   return (
     <article className="max-w-3xl">

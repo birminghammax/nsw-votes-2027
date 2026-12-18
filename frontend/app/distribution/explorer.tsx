@@ -70,6 +70,7 @@ export default function Explorer({
               <details>
                 <summary>All seat probabilities for {name}</summary>
                 <table>
+                  <caption className="sr-only">{name} seat totals across simulations</caption>
                   <thead>
                     <tr>
                       <th>Seats</th>

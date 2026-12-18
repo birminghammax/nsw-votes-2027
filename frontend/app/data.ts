@@ -12,6 +12,7 @@ async function initialise() {
       connectionString: process.env.DATABASE_URL,
       max: 4,
       connectionTimeoutMillis: 5000,
+      statement_timeout: 15000,
     });
   if (process.env.PGLITE_SNAPSHOT)
     return new PGlite({
@@ -62,7 +63,8 @@ async function read<T>(run: (rows: ReadRows) => Promise<T>) {
     try {
       await client.query("ROLLBACK");
     } finally {
-      client.release();
+      // Workers cannot safely reuse a TCP socket across unrelated requests.
+      client.release(process.env.REQUIRE_DATABASE === "1");
     }
   }
 }
@@ -71,8 +73,15 @@ const safe = (url: string | null) =>
 export const getData = cache(async (): Promise<Data> =>
   read(async (rows) => {
     const history = await rows<Forecast>(sql.publications);
+    const [selection] = await rows<Record<string, string>>(
+      "select * from active_override",
+    );
     const latest = (kind: Forecast["kind"]) =>
-      history.find((f) => f.kind === kind) ?? null;
+      history.find(
+        (f) =>
+          f.kind === kind &&
+          (!selection || selection[kind.toLowerCase()] === f.id),
+      ) ?? null;
     const forecast = latest("ELECTION_DAY"),
       nowcast = latest("NOWCAST"),
       average = latest("POLLING_AVERAGE");

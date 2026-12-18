@@ -11,6 +11,9 @@ const baseURL = "http://127.0.0.1:" + port;
 const env = { ...process.env };
 delete env.DATABASE_URL;
 delete env.PGLITE_SNAPSHOT;
+delete env.ADMIN_PASSWORD;
+delete env.ADMIN_DATABASE_URL;
+delete env.REQUIRE_DATABASE;
 if (demo) env.PGLITE_SNAPSHOT = "../.local-data/browser-test.tar.gz";
 const server = spawn(
   process.execPath,
@@ -47,6 +50,11 @@ try {
   page.on("pageerror", (e) => issues.push(e.message.slice(0, 180)));
   page.setDefaultTimeout(8000);
   const api = await page.request.get("/api/overview");
+  for (const url of ["/admin", "/api/admin", "/api/admin/backup"]) {
+    const unauthenticated = await page.request.get(url);
+    assert.equal(unauthenticated.status(), 401, url);
+    assert.match(unauthenticated.headers()["cache-control"], /no-store/);
+  }
   assert.equal(api.status(), 200);
   const data = await api.json();
   assert.equal(data.demo, demo);
@@ -55,6 +63,11 @@ try {
   assert.equal((await page.request.get("/api/draws?id=invalid")).status(), 400);
   const paths = ["/", "/electorates/albury", "/electorates/blue-mountains"];
   await page.goto("/");
+  await page.keyboard.press("Tab");
+  assert.equal(await page.locator(".skip:focus").count(), 1);
+  await page.keyboard.press("Enter");
+  await page.locator("#content:focus").waitFor();
+  const titles = new Set();
   paths.push(
     ...(await page
       .locator("nav details a")
@@ -65,6 +78,12 @@ try {
     const res = await page.goto(path);
     assert.equal(res.status(), 200, path);
     await page.locator("main h1").first().waitFor();
+    await page.waitForFunction(() => document.title.includes("NSW Votes 2027"));
+    const title = await page.title();
+    assert.ok(!titles.has(title), path + " repeats " + title);
+    titles.add(title);
+    assert.ok(await page.locator('meta[name="description"]').first().getAttribute("content"));
+    assert.equal(await page.locator("main table:not(:has(caption))").count(), 0, path);
     assert.equal(
       await page.locator("body > .demo").count(),
       Number(demo),
@@ -116,7 +135,8 @@ try {
   }
   await page.goto("/");
   await page.locator("#lookup").fill("Blue Mountains");
-  await page.locator(".matches a").click();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
   await page.waitForURL("**/electorates/blue-mountains");
   await page.goto("/simulator");
   await page
@@ -165,10 +185,18 @@ try {
     await page.goto("/map");
     await page.locator("#atlas canvas").nth(2).waitFor();
     await page.getByRole("button", { name: "Locate Albury" }).click();
+    await page.getByLabel("Map layer").selectOption("4");
+    await page.getByText("1.0 pp", { exact: true }).first().waitFor();
     for (let i = 0; i < 10; i++)
       await page.getByLabel("Map layer").selectOption(String(i));
     await page.getByText("Show NSW").click();
     assert.equal(await page.locator("#atlas canvas:visible").count(), 3);
+    await page.goto("/pendulum");
+    await page.getByRole("button", { name: "Election-day forecast" }).click();
+    await page.getByText(/93 districts ranked/).waitFor();
+    assert.equal(await page.getByText("1.0 pp", { exact: true }).count(), 93);
+    await page.getByRole("button", { name: "Flip probability" }).click();
+    assert.equal(await page.getByText("50.0%", { exact: true }).count(), 93);
     await page.goto("/road");
     await page.getByText(/50,000 matching simulations/).waitFor();
     await page.getByRole("button", { name: "Won · Albury" }).click();
@@ -181,16 +209,17 @@ try {
     const file = page.waitForEvent("download");
     await page.getByText("Download CSV").click();
     assert.match((await file).suggestedFilename(), /\.csv$/);
-  } else {
+  }
+  {
     for (const { name } of data.districts) {
       const response = await page.request.get(
         "/electorates/" + name.toLowerCase().replaceAll(" ", "-"),
       );
       assert.equal(response.status(), 200, name);
-      assert.ok(
-        (await response.text()).includes("<h1>" + name + "</h1>"),
-        name,
-      );
+      const html = await response.text();
+      assert.ok(html.includes("<h1>" + name + "</h1>"), name);
+      assert.equal(html.includes("<h3>Win probabilities</h3>"), demo, name);
+      if (demo) assert.ok(html.includes("<dd>50.0%</dd>"), name);
       await response.dispose();
     }
   }

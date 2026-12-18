@@ -1,6 +1,7 @@
 import { getData } from "../data";
 import { Empty } from "../forecast/shared";
 import Explorer from "./explorer";
+export const metadata = { title: "Seat forecast | NSW Votes 2027" };
 export default async function Page() {
   const { forecast: f } = await getData();
   return (

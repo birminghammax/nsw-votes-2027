@@ -2,12 +2,15 @@
   "name": "nsw-votes-web",
   "private": true,
   "scripts": {
-    "predev": "node prepare-map.mjs",
-    "prebuild": "node prepare-map.mjs",
+    "predev": "node prepare-validation.mjs && node prepare-map.mjs",
+    "prebuild": "node prepare-validation.mjs && node prepare-map.mjs",
+    "workers:build": "opennextjs-cloudflare build && node prepare-worker.mjs",
+    "workers:check": "wrangler deploy --dry-run && node tests/worker.mjs",
     "dev": "next dev",
     "start": "next start",
-    "test": "node --test tests/public.test.mjs app/forecast/tests.mjs",
+    "test": "node --test tests/*.test.mjs app/forecast/tests.mjs",
     "check:browser": "node tests/browser.mjs",
+    "check:admin": "node tests/console.mjs",
     "build": "next build",
     "typecheck": "tsc --noEmit"
   },
@@ -21,6 +24,7 @@
     "react-dom": "^19"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "^1.20.3",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4",
     "@types/d3": "^7.4.3",
@@ -32,6 +36,7 @@
     "postcss": "^8",
     "prettier": "^3.10.3",
     "tailwindcss": "^4",
-    "typescript": "^5.9"
+    "typescript": "^5.9",
+    "wrangler": "^4.176.0"
   }
 }

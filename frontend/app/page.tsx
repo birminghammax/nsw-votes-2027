@@ -58,7 +58,11 @@ function Chamber() {
 export default async function Home() {
   const { checked, fieldwork, forecast: f, history, nowcast } = await getData();
   const prev = history.find(
-    (h) => h.kind === "ELECTION_DAY" && h.id !== f?.id && h.demo === f?.demo,
+    (h) =>
+      h.kind === "ELECTION_DAY" &&
+      f &&
+      h.demo === f.demo &&
+      Date.parse(h.published_at) < Date.parse(f.published_at),
   );
   const stats = Object.entries(f?.distribution ?? {}).filter(
     ([, v]) => v?.quantiles?.length === 5,

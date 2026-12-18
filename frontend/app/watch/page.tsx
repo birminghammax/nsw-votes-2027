@@ -1,5 +1,6 @@
 import { getData } from "../data";
 import { href, leading, percent } from "../electorates/seat";
+export const metadata = { title: "Seats to watch | NSW Votes 2027" };
 export default async function Watch() {
   const { forecast, history, districts, polls } = await getData();
   const prior = (days: number) =>

@@ -1,5 +1,6 @@
 import { getData } from "../data";
 import { href } from "./seat";
+export const metadata = { title: "Electorates | NSW Votes 2027" };
 export default async function Directory() {
   const { districts } = await getData();
   const groups = Array.from(new Set(districts.map((d) => d.name[0])));

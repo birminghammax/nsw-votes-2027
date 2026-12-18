@@ -148,6 +148,7 @@ export default function Database({
           tabIndex={0}
         >
           <table className="min-w-[620px]">
+            <caption className="sr-only">Verified NSW Assembly poll disclosures</caption>
             <thead>
               <tr>
                 {[

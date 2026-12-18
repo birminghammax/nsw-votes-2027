@@ -66,6 +66,7 @@ export default function Timeline({ history }: { history: Forecast[] }) {
             aria-label="Seat projections"
           >
             <table>
+              <caption className="sr-only">Seat projections for {stamp(f.published_at)}</caption>
               <thead>
                 <tr>
                   <th>Group</th>

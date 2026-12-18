@@ -1,0 +1,93 @@
+.admin-console {
+  margin: 2.5rem auto;
+  max-width: 980px;
+  & .identity,
+  & dl div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    color: var(--color-muted);
+  }
+  & .sections {
+    display: flex;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+  }
+  & .summary,
+  & .panels {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+  & .panels > * {
+    min-width: 0;
+  }
+  & .summary > div {
+    padding: 1rem;
+    background: var(--color-wash);
+    border-top: 3px solid var(--color-accent);
+  }
+  & strong {
+    display: block;
+    font-size: 1.35rem;
+  }
+  & label {
+    font-weight: bold;
+    display: block;
+    margin-bottom: 0.8rem;
+  }
+  & input:not([type="checkbox"]),
+  & textarea,
+  & select {
+    display: block;
+    width: 100%;
+    margin-top: 0.25rem;
+    font-weight: normal;
+  }
+  & textarea,
+  & pre {
+    font: 0.94rem/1.6 monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  & form,
+  & pre {
+    padding: clamp(0.8rem, 3vw, 1.6rem);
+    background: var(--color-wash);
+    margin-block: 1rem;
+  }
+  & .panels label {
+    margin: 0;
+  }
+  & .commit {
+    background: var(--color-accent);
+    color: white;
+    border-color: transparent;
+  }
+  & .commit:hover {
+    background: var(--color-ink);
+  }
+  & details {
+    padding-block: 0.7rem;
+    border-bottom: 1px solid var(--color-rule);
+  }
+  & .notice:not(:empty) {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    background: var(--color-ink);
+    color: white;
+    padding: 0.8rem;
+    margin-top: 1rem;
+  }
+  & article {
+    margin-block: 1.2rem;
+  }
+  & dd {
+    color: var(--color-ink);
+    font-weight: bold;
+  }
+}

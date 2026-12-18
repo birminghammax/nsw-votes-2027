@@ -31,11 +31,11 @@ def finish(q, slot, outcome):
       outcome, slot.key)
 
 
-def execute(slot, db=postgres):
+def execute(slot, db=postgres, email=True, threshold=None):
     if slot.kind == "report":
         with db() as q:
             text = report.publish(q, slot.day)
-        if text:
+        if text and email:
             alerts.digest(slot.key, text)
         return "success" if text else "waiting"
 
@@ -53,8 +53,9 @@ def execute(slot, db=postgres):
             published = publish(q)
         if not published:
             return "waiting"
-        with db() as q:
-            alerts.threshold(q, slot.key)
+        if email:
+            with db() as q:
+                alerts.threshold(q, slot.key, threshold)
     return "success"
 
 
@@ -63,19 +64,24 @@ def run(now, db=postgres):
     if not slot:
         return "outside schedule"
     claimed = False
+    email = True
     try:
         with db() as q:
+            paused, email, threshold = q("SELECT paused,email_enabled,threshold_pp FROM admin_settings")[0]
+            if paused:
+                return "paused"
             allowed = claim(q, slot)
         if not allowed:
             return "duplicate or finalised"
         claimed = True
-        outcome = execute(slot, db)
+        outcome = execute(slot, db, email, threshold)
         with db() as q:
             finish(q, slot, outcome)
         return outcome
     except Exception as exc:
         logging.error("Pipeline failed for %s (%s)", slot.key, type(exc).__name__)
-        alerts.failure(slot.key)
+        if email:
+            alerts.failure(slot.key)
         if claimed:
             with db() as q:
                 finish(q, slot, "failure")

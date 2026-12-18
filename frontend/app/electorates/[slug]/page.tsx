@@ -3,6 +3,17 @@ import { getData } from "../../data";
 import { slug, type Forecast, type Shares } from "../../types";
 import { incumbent, percent } from "../seat";
 import Atlas from "../../map/atlas";
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug: key } = await params;
+  const seat = (await getData()).districts.find((d) => slug(d.name) === key);
+  if (!seat) notFound();
+  return {
+    title: seat.name + " electorate | NSW Votes 2027",
+    description: "Check candidate, polling, forecast and official result availability for the NSW Assembly district of " + seat.name + ".",
+  };
+}
+
 function SharesList({
   title,
   shares,
@@ -162,6 +173,7 @@ export default async function Profile({
               className="overflow-auto"
             >
               <table>
+                <caption className="sr-only">{d.name} candidate totals in {r.year}</caption>
                 <thead>
                   <tr>
                     <th>Candidate</th>

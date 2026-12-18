@@ -34,6 +34,7 @@ export default async function Page() {
       </section>
       <h2>Source register</h2>
       <table className="max-w-3xl">
+        <caption className="sr-only">Registered sources and public links</caption>
         <thead>
           <tr>
             <th>Organisation</th>

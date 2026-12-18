@@ -3,7 +3,10 @@ import type { ReactNode } from "react";
 import { getData } from "./data";
 import Navigation from "./navigation";
 export const dynamic = "force-dynamic";
-export const metadata = { title: "NSW Votes 2027 — The Road to 47" };
+export const metadata = {
+  title: "NSW Votes 2027 — The Road to 47",
+  description: "Explore NSW state polling, Assembly electorates and the path to a 47-seat majority at the 2027 New South Wales election.",
+};
 export default async function RootLayout({
   children,
 }: {
@@ -27,7 +30,7 @@ export default async function RootLayout({
             places,
           }))}
         />
-        <main id="content" className="wrap">
+        <main id="content" tabIndex={-1} className="wrap">
           {children}
         </main>
         <footer className="wrap">

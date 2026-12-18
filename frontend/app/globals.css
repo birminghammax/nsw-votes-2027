@@ -101,6 +101,7 @@
     cursor: default;
   }
   :focus-visible {
+    scroll-margin-top: 6rem;
     outline: 3px solid #a34600;
     outline-offset: 3px;
   }

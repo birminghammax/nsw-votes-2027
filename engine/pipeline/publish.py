@@ -92,11 +92,11 @@ def seats(q, fid, run, road):
     return sha
 
 
-def publish(q):
+def publish(q, *, preview_job=None):
     """Also protect callers that catch a failed publication inside a larger transaction."""
     q("SAVEPOINT publication_batch")
     try:
-        return _publish(q)
+        return _publish(q, preview_job)
     except Exception:
         q("ROLLBACK TO SAVEPOINT publication_batch")
         raise
@@ -104,11 +104,13 @@ def publish(q):
         q("RELEASE SAVEPOINT publication_batch")
 
 
-def _publish(q):
+def _publish(q, preview_job):
     data = inputs(q)
     if not data or not data["polls"]:
         return False
-    cfg = model.Config(**data.get("config", {}))
+    overrides = q("SELECT model FROM admin_settings")[0][0]
+    data["config"] = {**data.get("config", {}), **overrides}
+    cfg = model.Config(**data["config"])
     avg = model.polling_average(data["polls"], sorted(data["prior"]), model.instant(data["as_of"]), cfg)
     manifest = dict(inputs=data, config=asdict(cfg), python=platform.python_version(),
                     numpy=np.__version__, code={p.name:fingerprint(p.read_bytes())
@@ -132,5 +134,10 @@ def _publish(q):
             snapshot.update(winners=matrix, districts=run.districts, blocs=run.blocs,
                             seats=run.seats, summary=road)
         key, sha = archive(q, encode(snapshot).encode())
-        q("INSERT INTO publications VALUES (%s,clock_timestamp(),%s,%s)", fid, key, sha)
+        if preview_job is None:
+            q("INSERT INTO publications VALUES (%s,clock_timestamp(),%s,%s)", fid, key, sha)
+        else:
+            q("INSERT INTO draft_products VALUES (%s,%s,%s,%s)", fid, preview_job, key, sha)
+    if preview_job is not None:
+        return dict(forecast_id=str(fid), probabilities=road["probabilities"], as_of=data["as_of"])
     return True

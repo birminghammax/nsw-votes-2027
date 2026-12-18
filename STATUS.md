@@ -1,4 +1,20 @@
-# Milestone 5 · 18 December 2026
+# Milestone 6 · 18 December 2026
+
+**Deployment package ready for staging. Production sign-off remains open.** Both workers finished. The [exact 25-point acceptance checklist](docs/acceptance-testing.md) records 24 local passes and one external blocker. Item 24 requires an independently scheduled hosted run with the development computer off. No remote migration, deployment, live publication, email, paid service or billing change occurred.
+
+The [installation guide](README.md), [deployment runbook](docs/deployment.md), [admin manual](docs/admin-manual.md) and [limitations](docs/limitations.md) cover configuration, verification, access and recovery. Apply migration 007 before using this release. The dashboard manages source configuration, manual intake, file uploads, quality decisions, duplicate exclusion, model overrides, private previews, publication and restoration, schedule and email controls, health, audit and logical backups. The private runner processes queued tasks on workflow dispatch and scheduled runs. Optional R2 mirroring remains disabled.
+
+## Final verification
+
+- Passed 101 Python tests, three database tests and six frontend tests, plus dependency, whitespace, production build and TypeScript checks. Synthetic evidence exercised CSV, XLSX and PDF intake, scheduled simulation, preview isolation, publication, restoration of all three products and automatic rollback.
+- Chrome checked 21 public routes with empty and demonstration data, all 93 electorate profiles in both states, and all six administration sections. Layout checks passed at 320, 360, 768 and 1280 pixels. Automated axe checks passed at 360 and 1280. The authenticated console submitted a preview job and anonymous requests to the page, API and backup returned 401.
+- OpenNext packaged the Worker using Webpack. Wrangler dry-run reported 1,574.41 KiB compressed and 91 asset files. Local emulation confirmed authentication enforcement and a controlled 503 without a configured database. The adapter's Node middleware support is experimental. Recheck the private manifest and cache compatibility step after upgrades.
+
+## Release conditions
+
+Review staging credentials and database grants, restrict the single HTTP Basic admin identity to HTTPS with external rate limiting, check free allowances, and verify hosted delivery and scheduling. Authorised source samples, reviewed model inputs, historical calibration, real geography and assistive technology checks remain outstanding. The tests establish behaviour on fixtures. They do not provide a real forecast or certify accessibility. See the external verification register in the acceptance report.
+
+## Milestone 5 archive · 18 December 2026
 
 Autonomous collection, scheduling and reporting are implemented locally. **Milestone 6 has not started.** No live data collection, real forecasts, remote database changes, email, deployment, scheduled runs or billing were activated.
 

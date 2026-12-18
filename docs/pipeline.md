@@ -4,7 +4,7 @@ The workflow and source register start disabled. No hosted database, API account
 
 ## Operator configuration
 
-Apply migrations 001 through [006](../db/migrations/006_pipeline.sql) in order. Keep writer credentials private and separate from the frontend. Only the pipeline writer should access private model inputs, source configuration, review leads and archived objects. Use a TLS PostgreSQL DATABASE_URL. The scheduled entry point is `python -m pipeline`. The workflow requires the repository variable ENABLE_PIPELINE=true on the default branch. Leave it disabled until hosting, credentials, free allowances and data rights have been checked.
+Apply migrations 001 through [007](../db/migrations/007_admin.sql) in order. Keep writer credentials private and separate from the frontend. Restrict private model inputs, review leads and archived objects to the pipeline writer and authorised administrators. Use a TLS PostgreSQL DATABASE_URL. The scheduled entry point is `python -m pipeline`. The workflow requires the repository variable ENABLE_PIPELINE=true on the default branch. Leave it disabled until hosting, credentials, free allowances and data rights have been checked.
 
 Choose one authorised, direct, public HTTPS endpoint per source. Prefer official structured CSV or JSON, then RSS/Atom, then static HTML and finally text PDFs. No browser automation is needed for the implemented layouts. Dynamic pages, redirects, scanned documents and restricted releases require separate review or authorised manual transcription. Use the [data guide](data-dependencies.md) for uploads. Never store tokens in source URLs.
 
@@ -20,7 +20,7 @@ After reviewing the terms and testing a fixture, set homepage to that endpoint, 
 
 The [workflow](../.github/workflows/pipeline.yml) uses Australia/Sydney and a second Python calendar check. Monday scans start at 04:00 with a first-Monday source audit and optional weekly discovery. Reporting runs at 07:00. February 2027 scans are daily. From 1 to 12 March they run at 04:00, 10:00, 16:00 and 22:00. Results checks run hourly on 13 March and daily at 04:00 afterwards until finalised.
 
-Workflow concurrency serialises runs. A committed unique slot claim also protects against duplicate collection and discovery. Dispatch only runs within an eligible Sydney hour. A missed hour is skipped. Interrupted or failed claims remain in pipeline_runs for investigation and are not automatically replayed. Check for unfinished claims after runner timeouts.
+Workflow concurrency serialises runs. A committed unique slot claim also protects against duplicate collection and discovery. Manual dispatch processes queued administration jobs without running the scheduled publication. Scheduled updates run only within an eligible Sydney hour. A missed hour is skipped. Interrupted or failed claims remain in pipeline_runs for investigation and are not automatically replayed. Check for unfinished claims after runner timeouts.
 
 Source failures are recorded separately and block a new forecast batch. The polling average, nowcast, election-day forecast, winner matrices and publication records commit together. The previous publications remain available on rollback. Private pg/ keys address pipeline_objects by SHA-256. Manifests and summaries are UTF-8 JSON. Draw objects are zlib-compressed row-major bytes with district and bloc order in the summary. Monitor database size before activation. R2 is not connected.
 
@@ -32,12 +32,6 @@ Use GitHub secrets for DATABASE_URL, TAVILY_API_KEY, RESEND_API_KEY, RESEND_FROM
 
 ## Verification scope
 
-The brief cites #1–#3, #7–#8 and #17–#23 without supplying their definitions. The following is a local coverage guide by subject, not a claim about unseen wording.
-
-| Requested range | Working interpretation | Offline tests in engine/tests |
-| --- | --- | --- |
-| #1–#3 | Source checks, extraction, fingerprint and conditional replay | test_firms, test_media, test_pipeline |
-| #7–#8 | Restricted access, changed layouts, retry and quarantine | test_pipeline, test_media, test_firms |
-| #17–#23 | Discovery budget, Sydney timing, audit, duplicate locks, rollback, report accuracy and notifications | test_discovery, test_schedule, test_pipeline, test_report, test_alerts |
+See the [25-point acceptance record](acceptance-testing.md) for the exact criteria, evidence and external checks.
 
 The supplied SPEC lists polling topics and firms without literal discovery templates. The derived queries are in [discovery.py](../engine/scrapers/discovery.py). Test fixtures exercise supported formats. Live release layouts, terms and permissions must be assessed before enabling a source.

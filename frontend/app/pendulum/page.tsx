@@ -1,5 +1,6 @@
 import { getData } from "../data";
 import Ranking from "./ranking";
+export const metadata = { title: "Electoral pendulum | NSW Votes 2027" };
 export default async function Pendulum() {
   const { districts, forecast, nowcast } = await getData();
   return (

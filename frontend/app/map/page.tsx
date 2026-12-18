@@ -1,5 +1,6 @@
 import { getData } from "../data";
 import Explorer from "./explorer";
+export const metadata = { title: "Electoral map | NSW Votes 2027" };
 export default async function MapPage() {
   const { districts, forecast } = await getData();
   return (
