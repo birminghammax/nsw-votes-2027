@@ -115,6 +115,32 @@ those uses was found in the reviewed [release](https://demosau.com/news/minns-la
 [methodology](https://demosau.com/wp-content/uploads/2026/11/DemosAU_NSW_Poll_November_2026_Methodology_Statement.pdf)
 or [privacy policy](https://demosau.com/website-privacy-policy/).
 
+## RedBridge NSW PDF review
+
+The optional `redbridge-nsw-v1` parser supports the layout of the
+[November 2024 NSW snapshot](https://redbridgegroup.com.au/wp-content/uploads/2024/12/NSW-state-vote-intention.pdf).
+For an authorised local copy, run these commands from the repository root
+in the engine environment. The URL is only a citation.
+
+```powershell
+python -m scrapers.redbridge .local-data/snapshot.pdf --url https://redbridgegroup.com.au/wp-content/uploads/2024/12/NSW-state-vote-intention.pdf
+python -m pytest engine/tests/test_redbridge.py -q
+```
+
+The command prints one provisional record without making network requests
+or database changes. It requires matching statewide totals from the first
+two Assembly tables. It reports excluded respondents separately and derives
+Coalition 2PP as the complement of the printed Labor 2PP. It preserves the
+combined Other category. The report cover supplies a year for same-year
+fieldwork only. Publication time and preference methodology remain unknown.
+
+Review new layouts separately. Reconcile corrections to fieldwork dates
+manually because the local wave key uses those dates. The report carries
+a copyright notice. The [publisher](https://redbridgegroup.com.au/) and
+[privacy policy](https://redbridgegroup.com.au/privacy-policy/) reviewed
+did not establish permission for recurring collection or republication.
+Keep automated intake and publication off pending clarification.
+
 ## Poll transcription
 
 Run `& $python -m nsw_votes.ingest poll .local-data/poll.json --source $outlet --reviewer $reviewer` for one authorised UTF-8 JSON object. Use the registered reporting outlet as source and the actual survey firm as pollster. Retain the same pollster-issued wave_id on corrections. Do not generate a new ID per outlet.

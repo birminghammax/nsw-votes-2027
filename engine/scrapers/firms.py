@@ -176,6 +176,12 @@ class RoyMorgan(Firm):
 class RedBridge(Firm):
     aliases = ("RedBridge Group",)
 
+    def extract(self, document):
+        if self.config.get("parser") == "redbridge-nsw-v1":
+            from .redbridge import read_snapshot
+            return [read_snapshot(document)]
+        return super().extract(document)
+
 
 class DemosAU(Firm):
     aliases = ("Demos AU",)
