@@ -70,6 +70,40 @@ class Archive:
     def publish(self, old, update):
         return self.request("/publish", dict(expected=old and old["id"], revision=self.revision, **update))
 
+    def _monitor_status(self, *, allow_rearm):
+        for pause in (0, 3, 10):
+            time.sleep(pause)
+            try:
+                response = self.client.get(self.service + "/health.json", timeout=10)
+                if response.status_code != 503:
+                    response.raise_for_status()
+                report = response.json()
+                status = report.get("status") if isinstance(report, dict) else None
+                if response.status_code == 200 and status in ("ok", "partial", "due", "closed"):
+                    return status
+                if response.status_code == 503 and status in ("monitor delayed", "overdue", "unavailable"):
+                    if status == "monitor delayed" and allow_rearm:
+                        return status
+                    raise ValueError("Collection monitor reported " + status)
+                raise ValueError("Invalid collection monitor response")
+            except (httpx.HTTPError, ValueError):
+                if pause == 10:
+                    raise
+
+    def verify_monitor(self):
+        """Only re-arm a lost alarm. A missed collection stays visible to the scheduler."""
+        status = self._monitor_status(allow_rearm=True)
+        if status != "monitor delayed":
+            return status
+        print("::warning::Collection monitor delayed. Requesting a new alarm.")
+        try:
+            self.request("/monitor", {"revision": self.revision})
+        except (httpx.HTTPError, ValueError):
+            # A lost reply can follow a successful write. Verify the heartbeat independently.
+            print("::warning::Could not confirm the alarm request. Checking the heartbeat.")
+        time.sleep(2)  # The service schedules the alarm one second after the request.
+        return self._monitor_status(allow_rearm=False)
+
     def verify(self, release, *, pages=True):
         """Read through the production origin. Verify the bytes used by the explorer."""
         origin = self.site if pages else self.service

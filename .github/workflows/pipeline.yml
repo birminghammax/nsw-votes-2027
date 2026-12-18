@@ -44,6 +44,7 @@ jobs:
     timeout-minutes: 35
     outputs:
       receipt: ${{ steps.run.outputs.receipt }}
+      ensure_reserve: ${{ steps.run.outputs.ensure_reserve }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -65,6 +66,31 @@ jobs:
           DUE_ONLY: ${{ inputs.due_only }}
           PATH_A_INPUTS: ${{ secrets.PATH_A_INPUTS }}
           PATH_A_KEY: ${{ secrets.PATH_A_KEY }}
+
+  # No repository checkout or publishing credentials in the dispatch job.
+  # This workflow's concurrency group serialises check-and-repair decisions.
+  reserve:
+    needs: forecast
+    if: needs.forecast.outputs.ensure_reserve == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: write
+    steps:
+      - name: Restore a missing backup timer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: birminghammax/nsw-votes-2027
+        run: |
+          set -euo pipefail
+          active=$(gh api "repos/$GH_REPO/actions/workflows/reserve.yml/runs?branch=main&event=workflow_dispatch&per_page=100" \
+            --jq '[.workflow_runs[] | select(.status != "completed" and (.display_title | endswith(" probe") | not)) | .id] | first // empty')
+          if [[ -n "$active" ]]; then
+            echo "Existing reserve run $active"
+          else
+            echo "::warning::Restarting the missing Sydney collection timer"
+            gh workflow run reserve.yml --ref main -f slot=resume
+          fi
 
   # A separate job records a weekly public verification on an isolated branch.
   # Public repositories otherwise lose scheduling after 60 days of inactivity.

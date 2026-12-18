@@ -151,6 +151,34 @@ def test_duplicate_in_reviewed_seed_with_different_outlet_report_day():
     assert [s["reported"] for s in sources(result, NOW)] == ["2026-12-15", "2026-12-15"]
 
 
+def test_null_question_notes_do_not_drop_a_poll_or_infer_a_pair():
+    first = run(ledger(poll(question_notes=None),
+                       poll("newspoll", question_notes=None, tpp=dict(alp=51, lnp=49)),
+                       poll("redbridge", question_notes="2PP Labor 54–46 over Coalition")))
+    assert first["accepted"] == 3 and not first["quarantined"]
+    assert [r[5] for r in rows(first, NOW)] == [None, 51, 54]
+    again = run(ledger(poll()), state=first)
+    assert not again["changed"] and again["observations"] == first["observations"]
+
+
+def test_linked_exclusion_flags_benchmark_and_direct_release_without_removing_either():
+    baseline = seed([["2026-12-15", "Resolve", 39, 35, 10, None, 1300, 6]])
+    direct = poll("demosau", fieldwork_start="2026-11-01", fieldwork_end="2026-11-06",
+                  sources=[dict(url=REPORT, published="2026-11-18")])
+    first = run(ledger(poll(), direct), feed=release(), state=baseline)
+    assert first["checks"][1]["duplicates"] == 2
+    # A previously unknown excluded tracker record still needs no intervention.
+    excluded = ledger(*(dict(p, eligible_for_average=False, exclusion_reason="Withdrawn by firm")
+                        for p in (poll(), direct, poll("essential"))),
+                      generated="2026-12-18T01:00:00Z")
+    second = run(excluded, state=first)
+    assert not second["changed"] and second["waves"] == first["waves"]
+    assert second["quarantined"] == 2
+    assert [r["reason"] for r in second["review"]] == ["exclusion on linked report"] * 2
+    repeated = run(excluded, state=second, now=NOW + timedelta(hours=1))
+    assert repeated["review"] == second["review"] and repeated["waves"] == first["waves"]
+
+
 def test_missing_row_is_not_retraction_and_explicit_newer_exclusion_is_reversible():
     p, q = poll(), poll("essential")
     first = run(ledger(p, q))
@@ -166,6 +194,19 @@ def test_missing_row_is_not_retraction_and_explicit_newer_exclusion_is_reversibl
     third = run(ledger(p, q, generated="2026-12-18T02:00:00Z"), state=second)
     assert third["accepted"] == 1 and rows(third, NOW) == rows(first, NOW)
     assert third["waves"][-1]["revision"] == 3
+
+
+def test_repeated_exclusion_and_syndicated_copy_cannot_revive_a_withdrawn_wave():
+    original, alias, other = poll(), poll(id="copy"), poll("essential")
+    first = run(ledger(original, alias, other))
+    withdrawn = dict(original, eligible_for_average=False, exclusion_reason="Withdrawn by firm")
+    second = run(ledger(withdrawn, other, generated="2026-12-18T01:00:00Z"), state=first)
+    assert [w[1] for w in rows(second, NOW)] == ["Essential"]
+    again = run(ledger(withdrawn, other, generated="2026-12-18T02:00:00Z"), state=second)
+    assert not again["accepted"] and again["observations"] == second["observations"]
+    copy = run(ledger(alias, other, generated="2026-12-18T03:00:00Z"), state=again)
+    assert copy["quarantined"] == 1 and not copy["accepted"]
+    assert copy["waves"] == second["waves"] and not copy["changed"]
 
 
 def test_alias_cannot_correct_a_survey_or_reuse_a_generation_timestamp():
@@ -197,6 +238,7 @@ def test_last_withdrawn_wave_is_reconsidered_with_replacement_evidence():
     dict(fieldwork_end="2026-12-29"), dict(tpp=dict(alp=50, onp=50)),
     dict(sources=[dict(url="http://localhost/secret", published="2026-12-13")]),
     dict(question_notes="The field dates were inferred from another poll."),
+    dict(question_notes=[]),
     dict(sources=[dict(url=REPORT, published="2026-12-25")]),
 ])
 def test_malformed_rows_isolated(bad):

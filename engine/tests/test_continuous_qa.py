@@ -322,6 +322,33 @@ def test_one_partial_retry_does_not_redate_the_forecast():
     assert len(db.updates) == 2
 
 
+def test_failed_partial_retry_is_bounded_and_next_slot_remains_open():
+    db = InMemory()
+    def partial(state, when):
+        return read_fixtures(ledger(poll()), state=state, feed=None, now=when)
+
+    run(db, None, manual=True, clock=lambda: START - timedelta(days=1), scan=partial, solve=fast_model)
+    run(db, None, clock=lambda: START - timedelta(hours=1), scan=unexpected, solve=unexpected)
+    run(db, None, clock=lambda: START, scan=partial, solve=unexpected)
+    first = db.current()
+    assert first["partial"] and db.state["retry_partial"]
+    with pytest.raises(ValueError, match="all sources"):
+        run(db, None, clock=lambda: START + timedelta(minutes=37), scan=intake(offline=True), solve=unexpected)
+    assert db.current() == first and not db.state["retry_partial"]
+    run(db, None, clock=lambda: START + timedelta(days=1), scan=unexpected, solve=unexpected)
+    run(db, None, clock=lambda: START + WEEK, scan=intake(poll()), solve=unexpected)
+    assert not db.current()["partial"] and db.state["slot"] == (START + WEEK).isoformat()
+
+
+def test_quarantine_signals_an_incomplete_check_even_if_both_feeds_respond():
+    db = InMemory()
+    run(db, None, clock=lambda: START, scan=intake(poll(), poll("essential", sample_size=None)),
+        solve=fast_model)
+    assert db.current()["partial"] and db.state["retry_partial"]
+    run(db, None, clock=lambda: START + timedelta(minutes=16), scan=intake(poll()), solve=unexpected)
+    assert not db.current()["partial"] and not db.state["retry_partial"]
+
+
 def test_replay_allows_only_rounding_in_continuous_fields():
     from continuous.replay import compare
     left = dict(schema=1, seed=4713, draws=50000, cutoff="2026-12-19", geometry="g",

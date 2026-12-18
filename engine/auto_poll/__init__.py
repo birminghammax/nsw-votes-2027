@@ -112,13 +112,19 @@ def _withdrawal(state, item, generated, now):
 
     A missing row, truncated response, or vanished RSS item is never a retraction.
     """
+    origin = item.get("id")
+    linked = next((o["wave"] for o in reversed(state["observations"])
+                   if o["source"] == TRACKER and o["origin"] == origin), None)
     for w in _active(state, now, include_withdrawn=True):
-        if w["source"] == TRACKER and w["origin"] == item.get("id"):
+        if w["source"] == TRACKER and w["origin"] == origin:
             check(FIRMS[item["pollster"]] == w["firm"] and item["population"] == "nsw-electors"
                   and _fields(w) == (item["fieldwork_start"], item["fieldwork_end"])
                   and isinstance(item.get("exclusion_reason"), str) and item["exclusion_reason"].strip(),
                   "unconfirmed exclusion")
             return dict(w, generated=generated, withdrawn=True)
+        # An outlet copy cannot retract a benchmark, direct release or other
+        # tracker record. Flag the disagreement while the wave is still active.
+        check(w["wave"] != linked or w.get("withdrawn"), "exclusion on linked report")
     return None
 
 

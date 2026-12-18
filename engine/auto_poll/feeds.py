@@ -94,7 +94,7 @@ def ledger(doc, now):
     return generated, root["polls"]
 
 
-def _tpp(item):
+def _tpp(item, notes):
     """Keep only the traditional Labor/Coalition split, never a 2CP versus One Nation."""
     pair = item.get("tpp") or item.get("2pp")
     if pair is not None:
@@ -102,7 +102,7 @@ def _tpp(item):
               and abs(sum(pair.values()) - 100) < 1e-8, "ambiguous pair")
         return pair["alp"]
     match = re.search(r"\b2PP (?:ALP|Labor) (\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)"
-                      r"(?: over (?:L-NP|Coalition)| on 2023 flows)\b", item.get("question_notes", ""), re.I)
+                      r"(?: over (?:L-NP|Coalition)| on 2023 flows)\b", notes, re.I)
     if match and abs(sum(map(float, match.groups())) - 100) < 1e-8:
         return float(match[1])
     return None
@@ -137,7 +137,10 @@ def tracker_poll(item, generated, now):
     check(item["mode"] in ("online", "sms", "phone", "mixed", "ivr", "cati", "online-cati")
           and item["undecided_handling"] in ("excluded", "allocated", "leaners"),
           "unknown methodology")
-    notes = item.get("question_notes", "")
+    notes = item.get("question_notes")
+    if notes is None:
+        notes = ""
+    check(isinstance(notes, str), "invalid question notes")
     uncertain = bool(re.search(r"\b(inferred|approximate|not stated|dates? uncertain|"
                                r"one later line says|conflicting dates?)\b", notes, re.I))
     check(not re.search(r"\b(federal (?:VI|voting intention)|Legislative Council (?:VI|voting intention)"
@@ -145,7 +148,7 @@ def tracker_poll(item, generated, now):
     return validate(dict(
         source=TRACKER, origin=item["id"], firm=firm, commissioner=item["commissioner"],
         published=published, mode=item["mode"], start=item["fieldwork_start"], end=end,
-        sample=item["sample_size"], primary=item["primaries"], tpp=_tpp(item),
+        sample=item["sample_size"], primary=item["primaries"], tpp=_tpp(item, notes),
         undecided=item["undecided_handling"], url=citation(url), citations=dated,
         generated=generated, uncertain=uncertain, credit=TRACKER_CREDIT,
     ), now)

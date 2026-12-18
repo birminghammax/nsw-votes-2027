@@ -52,7 +52,7 @@ def publish(archive, state, old, inputs, solve, clock):
         finish(archive, state, old)
         return
     require(old["hash"] == state["published"], "unexpected data service revision")
-    update = dict(checked=checked, partial=bool(polls["failed_sources"]))
+    update = dict(checked=checked, partial=bool(polls["failed_sources"] or polls["quarantined"]))
     if polls["changed"]:
         at = datetime.fromisoformat(checked).astimezone(SYDNEY)
         cohort = rows(polls, at)
@@ -104,7 +104,7 @@ def run(archive, inputs, *, manual=False, scan=collect, solve=forecast,
         old = archive.current()
         manual = False
     require(old["hash"] == state["published"], "unexpected live release")
-    retry = bool(state.get("retry_partial") and state["slot"] == slot
+    retry = bool(due and not manual and state.get("retry_partial") and state["slot"] == slot
                  and now - datetime.fromisoformat(old["checked"]) >= timedelta(minutes=15))
     if not manual and not retry and (not due or (state["slot"] and state["slot"] >= slot)):
         archive.verify_retry(old)
@@ -120,6 +120,10 @@ def run(archive, inputs, *, manual=False, scan=collect, solve=forecast,
     if polls["failed_sources"] or polls["quarantined"]:
         print("::warning::Some sources or releases require attention. Private diagnostics retained.")
     state["dirty"] = polls["changed"] and not polls["successful"]
+    # Consume the retry even when both sources are unavailable. A failed first
+    # attempt, in contrast, leaves the slot open for normal catch-up.
+    if retry:
+        state["retry_partial"] = False
     state["waiting"] = None
     if polls["successful"]:
         state["waiting"] = {"slot": slot, "retry": retry}

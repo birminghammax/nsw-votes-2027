@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 from datetime import datetime
 
 from auto_model import _inputs
-from .calendar import SYDNEY, CLOSE
+from .calendar import SYDNEY, CLOSE, window
 from .replay import replay
 from .run import run
 from .transport import Archive
@@ -25,6 +25,8 @@ def main():
         reserve = dispatched and os.getenv("DUE_ONLY") == "true"
         manual = dispatched and not reserve
         run(archive, bundle, manual=manual)
+        # A monitor outage must never roll back a confirmed forecast.
+        print("Collection monitor", archive.verify_monitor())
         now = datetime.now(SYDNEY)
         if now < CLOSE and os.getenv("GITHUB_OUTPUT"):
             live = archive.current()
@@ -32,8 +34,10 @@ def main():
                 print("### Production verified", file=summary)
                 print(live["version"], "·", len(live["sources"]), "surveys · checked", live["checked"], file=summary)
                 print("\nSHA-256", live["hash"], file=summary)
-            if manual or now.weekday() == 0 and (reserve or os.getenv("SCHEDULE", "").startswith("0 4")):
-                with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+            with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+                if window(now)[1] is not None:
+                    print("ensure_reserve=yes", file=output)
+                if manual or now.weekday() == 0 and (reserve or os.getenv("SCHEDULE", "").startswith("0 4")):
                     print("receipt=yes", file=output)
 
 
