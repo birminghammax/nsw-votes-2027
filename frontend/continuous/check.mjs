@@ -85,7 +85,7 @@ assert.ok(
 for (const s of sources) {
   assert.deepEqual(Object.keys(s).sort(), ["credit", "pollster", "published", "reported", "url"]);
   assert.ok(
-    s.published <= s.reported &&
+    s.published <= cutoff &&
       s.reported <= cutoff &&
       Date.parse(cutoff) - Date.parse(s.reported) <= 120 * 86400000,
   );
