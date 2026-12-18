@@ -26,7 +26,9 @@ export async function state(q: Query) {
  ORDER BY f.calculated_at DESC`);
   const polls =
     await q(`SELECT DISTINCT ON(p.id) p.id::text poll_id,v.revision,s.name,p.district,v.published_at,
- v.sample_size,v.estimates,v.questions,v.field_start,v.field_end,v.population,v.mode,r.tier,r.reason,t.url
+ v.sample_size,v.estimates,v.questions,v.field_start,v.field_end,v.population,v.mode,r.tier,r.reason,t.url,
+ v.parser_version, array(select url from poll_links l where l.poll_id=p.id and l.revision=v.revision
+ order by l.url) evidence_links
  FROM polls p JOIN sources s ON s.id=p.pollster JOIN poll_revisions v ON v.poll_id=p.id
  JOIN reviews r ON r.poll_id=v.poll_id AND r.revision=v.revision
  JOIN retrievals t ON t.id=v.primary_retrieval

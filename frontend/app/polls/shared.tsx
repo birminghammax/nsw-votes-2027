@@ -80,7 +80,13 @@ export function RecordView({ poll: p }: { poll: Poll }) {
         {p.links.length
           ? p.links.map((url, i) => (
               <a className="mr-4" key={url} href={url}>
-                Source {i + 1}
+                {url.startsWith(
+                  "https://en.wikipedia.org/wiki/Opinion_polling_for_the_2027_New_South_Wales_state_election?oldid=",
+                )
+                  ? "Polling table adapted from Wikipedia contributors"
+                  : url === "https://creativecommons.org/licenses/by-sa/4.0/"
+                    ? "CC BY-SA 4.0"
+                    : `Source ${i + 1}`}
               </a>
             ))
           : "No public link recorded."}

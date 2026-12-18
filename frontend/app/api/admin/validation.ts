@@ -145,7 +145,7 @@ export function validate(v: unknown): Command {
       object(cfg);
       keys(
         cfg,
-        "parser selector field_map field_selectors version approved_by rows_key year",
+        "parser selector field_map field_selectors version approved_by rows_key year approved_sha256",
       );
       for (const [key, value] of Object.entries(cfg)) {
         if (["field_map", "field_selectors"].includes(key)) {
@@ -160,8 +160,23 @@ export function validate(v: unknown): Command {
       }
       check(
         cfg.parser == null ||
-          ["leads", "partial", "results", "syndicated"].includes(cfg.parser),
+          [
+            "leads",
+            "partial",
+            "results",
+            "syndicated",
+            "wikimedia",
+            "gemini",
+          ].includes(cfg.parser),
       );
+      if (cfg.parser === "wikimedia") check(v.name === "Wikipedia");
+      if (cfg.parser === "gemini")
+        check(
+          v.category !== "official" &&
+            text(cfg.approved_by) &&
+            typeof cfg.approved_sha256 === "string" &&
+            /^[a-f0-9]{64}$/.test(cfg.approved_sha256),
+        );
       break;
     }
     case "settings":

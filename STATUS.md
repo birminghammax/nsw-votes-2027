@@ -1,4 +1,27 @@
-# NSW pollster review · 18 December 2026
+# Optional NSW polling intake · 18 December 2026
+
+**Both readers remain off.** No deployment, billing change, Neon write, GitHub
+Actions activation, live Gemini request or new published poll. GitHub reported
+the pipeline manually disabled. [Setup and reuse guidance](docs/optional-intake.md)
+includes the source permissions, free-tier safeguards and review steps.
+
+- The Wikimedia reader extracts cited statewide Assembly rows, keeps original
+  reference links, the page revision and CC BY-SA 4.0 attribution, and stages
+  candidates for review. Unrecognised firms become leads. English Wikipedia's
+  robots rules currently exclude the REST path. A separately configured public
+  article reader also checks robots and requires a revision permalink.
+- The optional google-genai reader requires ENABLE_LLM_EXTRACTION=true, a
+  GEMINI_API_KEY, an unbilled-project attestation and approval of the exact
+  document hash. Valid results enter PROVISIONAL even for approved firms.
+  Google now routes gemini-2.5-flash to a replacement model. Confirm unpaid
+  access and document sharing rights before activation.
+
+Offline verification passed 171 engine tests including 13 new cases, 13
+frontend tests and TypeScript. Mock HTTP and disposable PGlite covered
+attribution, intake and review isolation. A separate mocked SDK request checked
+inline PDF handling. Live extraction and provider quotas remain unverified.
+
+## NSW pollster review · 18 December 2026
 
 Two workers reviewed four sources. **One historical reader passed verification.
 No current NSW Assembly poll was added.**

@@ -14,6 +14,7 @@ from protego import Protego
 from .base import Document, LayoutError, RateLimiter, fingerprint
 
 AGENT = "NSWVotesBot"
+WIKI_AGENT = f"{AGENT}/1.0 (https://github.com/birminghammax) httpx/{httpx.__version__}"
 LIMIT = 8_000_000
 
 
@@ -71,6 +72,7 @@ class Collector:
         self.check = check
 
     def request(self, url, interval, headers):
+        wiki = urlsplit(url).hostname == "en.wikipedia.org"
         for attempt in range(3):
             self.limiter.acquire(url, interval)
             self.check(url)
@@ -78,8 +80,10 @@ class Collector:
             delay = 2 ** attempt
             try:
                 with self.client.stream("GET", url, follow_redirects=False,
-                                        headers={"User-Agent": AGENT, **headers}) as response:
+                                        headers={"User-Agent": WIKI_AGENT if wiki else AGENT, **headers}) as response:
                     status = response.status_code
+                    if wiki and (status == 429 or status >= 500):
+                        raise FetchError("Wikipedia unavailable, defer to later collection", status)
                     if status not in (408, 429, 500, 502, 503, 504):
                         body = bytearray()
                         if status == 200:
