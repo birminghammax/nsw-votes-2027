@@ -70,7 +70,7 @@ def poll_plan(q, raw, reviewed):
     return tier, reason, (firm, pid, revision, duplicate, content, p, data.get("url"))
 
 
-def save_poll(q, rid, plan, tier, reason, reviewer):
+def save_poll(q, rid, plan, tier, reason, reviewer, parser="manual-v1"):
     firm, pid, revision, duplicate, content, p, url = plan
     if pid is None:
         pid = q("""INSERT INTO polls(pollster,wave_key,jurisdiction,house,boundary_code,district)
@@ -80,12 +80,12 @@ def save_poll(q, rid, plan, tier, reason, reviewer):
         q("""INSERT INTO poll_revisions(poll_id,revision,published_at,field_start,field_end,sample_size,
              effective_size,sponsor,mode,population,weighting,undecided_method,preference_method,
              overlap_group,questions,estimates,parser_version,change_reason,primary_retrieval,content_hash)
-             VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,'manual-v1',%s,%s,%s)""",
+             VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
           pid, revision, p["published_at"], p["field_start"], p["field_end"], p["sample_size"],
           p["effective_size"], p["sponsor"], p["mode"], p["population"], p["weighting"],
           p["undecided_method"], p["preference_method"], p["overlap_group"],
           json.dumps({"questionnaire": p["questionnaire"], "partial": p["partial"]}),
-          json.dumps(p["estimates"]), reason, rid, content)
+          json.dumps(p["estimates"]), parser, reason, rid, content)
     if not duplicate or (tier == "VERIFIED" and q(
         """SELECT tier FROM reviews WHERE poll_id=%s AND revision=%s ORDER BY id DESC LIMIT 1""",
         pid, revision)[0][0] == "PROVISIONAL"):

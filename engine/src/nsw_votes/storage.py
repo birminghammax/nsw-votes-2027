@@ -50,12 +50,12 @@ def database(*, memory=False, postgres=False):
 
 def save_results(q, rid, groups, year, available):
     from .official import RESULTS, require
-    vintage = "NSW-2021" if year == "2023" else "NSW-LA-" + year
-    if year != "2023":
+    vintage = "NSW-2021" if year in ("2023", "2027") else "NSW-LA-" + year
+    if vintage != "NSW-2021":
         q("INSERT INTO boundary_sets(code,authority_url,district_count) VALUES (%s,%s,93) ON CONFLICT DO NOTHING",
           vintage, RESULTS[year])
     for district, rows in groups.items():
-        if year != "2023":
+        if vintage != "NSW-2021":
             q("INSERT INTO electorates(boundary_code,name) VALUES (%s,%s) ON CONFLICT DO NOTHING",
               vintage, district)
             q("""INSERT INTO contests(election,house,boundary_code,district,vacancies)

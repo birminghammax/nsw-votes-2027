@@ -1,4 +1,29 @@
-# Milestone 4 · 18 December 2026
+# Milestone 5 · 18 December 2026
+
+Autonomous collection, scheduling and reporting are implemented locally. **Milestone 6 has not started.** No live data collection, real forecasts, remote database changes, email, deployment, scheduled runs or billing were activated.
+
+The [pipeline guide](docs/pipeline.md) covers migration 006, source permissions and layouts, reviewed inputs, workflow settings, test coverage and operational limits. Three workers delivered eight primary adapters, media and official adapters, weekly Tavily discovery, verified reports, Resend notifications and the Sydney schedule. The shared collector and transaction coordinator integrate those components with the existing ingestion and simulation packages.
+
+## Milestone 5 verification
+
+Passed 98 Python tests, three database tests and three frontend tests. Dependency, package import and whitespace checks passed. Tests used disposable PGlite and mock HTTP. A synthetic approved release produced a polling average, nowcast and election-day forecast with 50,000 draws per simulation and 93 seats. A forced failure after the next average was written rolled back the entire new batch, preserving the prior publications and archive. The integrated report test read the committed synthetic batch and verified the weekly edition. Other tests covered conditional requests, PDF text, restrictions, layout changes, discovery limits, result staging and finalisation, Sydney daylight saving, duplicate claims, audit, report tampering and email controls.
+
+~~~powershell
+.venv\Scripts\python -m pip install -e './engine[test]'
+.venv\Scripts\python -m pytest engine -q
+npm.cmd --prefix db test
+npm.cmd --prefix frontend test
+.venv\Scripts\python -m pip check
+git diff --check
+~~~
+
+## Remaining verification and evidence gaps
+
+The supplied specifications omit the numbered acceptance definitions and literal discovery queries. The guide records the working coverage mapping for #1–#3, #7–#8 and #17–#23. Exact correspondence cannot be certified. The 20 search templates derive from the listed NSW polling topics and firms.
+
+The source register and integrations remain disabled. Live layouts, permissions, hosted PostgreSQL, GitHub scheduling and external delivery remain untested. No real poll releases or reviewed seat inputs were supplied. The collector retains retrieval metadata and normalised records. Forecast archives use private PostgreSQL objects locally. R2 is not connected. Jobs delayed beyond the eligible hour are skipped. The missing historical evidence and calibration limitations below still apply.
+
+## Milestone 4 archive · 18 December 2026
 
 Frontend and Public API implemented locally. **Milestone 5 has not started.** No live forecasts, remote database changes, deployment, scheduled jobs, messages or billing.
 

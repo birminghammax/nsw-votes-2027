@@ -1,0 +1,1 @@
+"""Scheduled NSW Assembly pipeline."""
