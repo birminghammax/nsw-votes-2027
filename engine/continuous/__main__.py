@@ -18,10 +18,12 @@ def main():
         bundle = Path(folder) / "inputs-v1.json.gz"
         bundle.write_bytes(b64decode(os.environ.pop("PATH_A_INPUTS"), validate=True))
         _inputs(bundle)
-        manual = os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch"
-        if manual and os.getenv("VERIFY_ONLY") == "true":
+        dispatched = os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch"
+        if dispatched and os.getenv("VERIFY_ONLY") == "true":
             replay(archive, bundle)
             return
+        reserve = dispatched and os.getenv("DUE_ONLY") == "true"
+        manual = dispatched and not reserve
         run(archive, bundle, manual=manual)
         now = datetime.now(SYDNEY)
         if now < CLOSE and os.getenv("GITHUB_OUTPUT"):
@@ -30,7 +32,7 @@ def main():
                 print("### Production verified", file=summary)
                 print(live["version"], "·", len(live["sources"]), "surveys · checked", live["checked"], file=summary)
                 print("\nSHA-256", live["hash"], file=summary)
-            if manual or now.weekday() == 0 and os.getenv("SCHEDULE", "").startswith("0 4"):
+            if manual or now.weekday() == 0 and (reserve or os.getenv("SCHEDULE", "").startswith("0 4")):
                 with open(os.environ["GITHUB_OUTPUT"], "a") as output:
                     print("receipt=yes", file=output)
 

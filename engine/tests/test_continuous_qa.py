@@ -30,6 +30,10 @@ def test_campaign_calendar_and_catchup_from_utc():
     schedule = [t for i in range((CLOSE.date() - FIRST).days + 1)
                 for t in slots(FIRST + timedelta(days=i))]
     assert len(schedule) == len(set(schedule)) == 6 + 28 + 13 * 4
+    from pathlib import Path
+    public = Path(__file__).resolve().parents[2] / "frontend/continuous/calendar.json"
+    assert json.loads(public.read_bytes()) == dict(close=CLOSE.isoformat(),
+                                                  slots=[t.isoformat() for t in schedule])
     assert all(t.weekday() == 0 and t.hour == 4 for t in schedule[:6])
     assert [t.day for t in schedule[6:34]] == list(range(1, 29))
     assert all(t.hour == 4 for t in schedule[6:34])

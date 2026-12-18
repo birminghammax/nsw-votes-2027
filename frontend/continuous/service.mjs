@@ -2,6 +2,8 @@
 import { DurableObject } from "cloudflare:workers";
 import { validate, version as original } from "../app/scenarios/contract.ts";
 import { forecastSummary } from "../app/scenarios/choices.ts";
+import calendar from "./calendar.json";
+import { health } from "./health.mjs";
 
 const benchmark = "df8e1ff4fd6ea194f9a5481b1300f9fcfe05ba0283906fdbfa0004f0d87a7413";
 const districts = "3ae1160bdb3c22ef585d21b8d8dcd6efa020b78cf1d8838f5f9aa21a97a680f6";
@@ -34,9 +36,9 @@ export default {
   async fetch(request, env) {
     const { pathname: path } = new URL(request.url);
     const read = request.method === "GET";
-    if (!(read && (snapshot.test(path) || path === "/forecast.json" || /^\/archive\/\d{8}-(v1|[a-f0-9]{16})$/.test(path)))) {
+    if (!(read && (snapshot.test(path) || path === "/forecast.json" || path === "/health.json" || /^\/archive\/\d{8}-(v1|[a-f0-9]{16})$/.test(path)))) {
       if (!(read && path === "/private" || request.method === "POST" &&
-          ["/store", "/publish", "/confirm", "/rollback"].includes(path))) return missing();
+          ["/store", "/publish", "/confirm", "/rollback", "/monitor"].includes(path))) return missing();
       try {
         if (!await signed(request, path, env.PUBLISHER_PUBLIC_KEY)) return missing();
       } catch { return missing(); }
@@ -101,6 +103,7 @@ export class Archive extends DurableObject {
     this.sql.exec("CREATE TABLE IF NOT EXISTS snapshots(hash TEXT PRIMARY KEY, payload TEXT NOT NULL)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS releases(seq INTEGER PRIMARY KEY, id TEXT UNIQUE, hash TEXT, info TEXT, status TEXT, deadline INTEGER)");
     this.sql.exec("CREATE INDEX IF NOT EXISTS by_hash ON releases(hash,status)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS monitor(ts INTEGER PRIMARY KEY, status TEXT)");
   }
   one(sql, ...args) { return this.sql.exec(sql, ...args).toArray()[0]; }
   revision() { return this.one("SELECT max(rev) AS n FROM intake").n ?? 0; }
@@ -112,7 +115,21 @@ export class Archive extends DurableObject {
     if (head?.status === "pending" && head.deadline <= Date.now())
       this.sql.exec("UPDATE releases SET status='withdrawn' WHERE seq=?", head.seq);
   }
-  async alarm() { this.expire(); }
+  health(heartbeat) {
+    const last = this.one("SELECT info FROM releases WHERE status='verified' ORDER BY seq DESC LIMIT 1");
+    return health(calendar, Date.now(), heartbeat, last && JSON.parse(last.info));
+  }
+  async alarm() {
+    // One alarm per Durable Object. A pending rollback always takes precedence.
+    this.expire();
+    const head = this.current();
+    if (head?.status === "pending") return this.ctx.storage.setAlarm(head.deadline);
+    const now = Date.now();
+    const report = this.health(now);
+    this.sql.exec("INSERT OR REPLACE INTO monitor VALUES (?,?)", now, report.status);
+    if (report.status === "overdue") console.error("NSW collection overdue", report.due);
+    if (now < Date.parse(calendar.close)) await this.ctx.storage.setAlarm(now + 15 * 60_000);
+  }
   async fetch(request) {
     this.expire();
     const path = new URL(request.url).pathname;
@@ -128,6 +145,10 @@ export class Archive extends DurableObject {
     if (path === "/forecast.json") {
       const head = this.current();
       return head ? reply(JSON.parse(head.info)) : missing();
+    }
+    if (path === "/health.json") {
+      const report = this.health(this.one("SELECT max(ts) AS ts FROM monitor").ts);
+      return reply(report, ["unavailable", "overdue", "monitor delayed"].includes(report.status) ? 503 : 200);
     }
     if (path.startsWith("/archive/")) {
       const version = path.slice(9);
@@ -151,6 +172,10 @@ export class Archive extends DurableObject {
       return reply({ok:true});
     }
     if (head?.status === "pending" || this.revision() !== body.revision) return conflict();
+    if (path === "/monitor") {
+      await this.ctx.storage.setAlarm(Date.now() + 1000);
+      return reply({ok:true});
+    }
     if (path === "/store") {
       if (typeof body.encrypted !== "string" || body.encrypted.length > 1500000 ||
           !/^[a-zA-Z0-9+/]+=*$/.test(body.encrypted)) return reply(null, 422);

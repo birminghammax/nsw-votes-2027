@@ -1,0 +1,66 @@
+name: Sydney collection reserve
+run-name: Sydney collection reserve · ${{ inputs.slot }}
+on:
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: Calendar index from 0 to 85, or probe to verify the timer
+        type: string
+        default: probe
+        required: true
+
+permissions: {}
+concurrency:
+  group: path-a-reserve-${{ inputs.slot }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: github.repository == 'birminghammax/nsw-votes-2027' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    outputs:
+      timer: ${{ steps.plan.outputs.timer }}
+      earliest: ${{ steps.plan.outputs.earliest }}
+      following: ${{ steps.plan.outputs.following }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            engine/continuous
+            frontend/continuous
+      - id: plan
+        run: python3 -I engine/continuous/timer.py
+        env:
+          SLOT: ${{ inputs.slot }}
+
+  wake:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    # The environment delays allocation. No machine runs during the wait.
+    environment:
+      name: ${{ needs.plan.outputs.timer }}
+      deployment: false
+    permissions:
+      actions: write
+    steps:
+      - name: Check the timer before requesting the due collection
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: birminghammax/nsw-votes-2027
+          EARLIEST: ${{ needs.plan.outputs.earliest }}
+          FOLLOWING: ${{ needs.plan.outputs.following }}
+        run: |
+          set -euo pipefail
+          [[ "$EARLIEST" =~ ^[0-9]{10}$ ]] && [[ "$(date +%s)" -ge "$EARLIEST" ]] || exit 1
+          status=0
+          gh workflow run pipeline.yml --ref main -f due_only=true || status=$?
+          if [[ -n "$FOLLOWING" ]]; then
+            [[ "$FOLLOWING" =~ ^[1-9][0-9]?$ ]] && [[ "$FOLLOWING" -le 85 ]] || exit 1
+            gh workflow run reserve.yml --ref main -f slot="$FOLLOWING"
+          fi
+          exit "$status"

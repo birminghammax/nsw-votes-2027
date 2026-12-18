@@ -47,3 +47,34 @@ def test_workflow_guards():
     assert "python -m pipeline" not in workflow and "DATABASE_URL" not in workflow
     assert "secrets.PATH_A_INPUTS" in workflow and "secrets.PATH_A_KEY" in workflow
     assert "contents: write" not in workflow.split("\n  receipt:\n")[0]
+    assert "DUE_ONLY: ${{ inputs.due_only }}" in workflow
+
+
+def test_reserve_covers_every_slot_without_drifting_or_recursing_after_close():
+    from datetime import timedelta
+    import json
+    from pathlib import Path
+    from continuous.timer import plan, waits
+    root = Path(__file__).resolve().parents[2]
+    schedule = json.loads((root / "frontend/continuous/calendar.json").read_text())["slots"]
+    slots = list(map(datetime.fromisoformat, schedule))
+    start = slots[0] - timedelta(days=2)
+    assert plan("0", slots, start) == ("nsw-poll-first", int(slots[0].timestamp()), "1")
+    assert plan("probe", slots, start) == ("nsw-poll-1m", int(start.timestamp()) + 55, "")
+    now = slots[0] + timedelta(minutes=3)
+    for i, target in enumerate(slots[1:], 1):
+        name, earliest, following = plan(str(i), slots, now)
+        delay = int(name.removeprefix("nsw-poll-").removesuffix("m"))
+        assert delay in waits()
+        assert earliest == int(target.timestamp())
+        now += timedelta(minutes=delay, seconds=22)
+        assert target <= now <= target + timedelta(minutes=6)
+        assert following == (str(i + 1) if i < 85 else "")
+    for arg in ("86", "01", "-1", "1.5", "1", "abc"):
+        with pytest.raises(ValueError):
+            plan(arg, slots, start)
+    with pytest.raises(ValueError):
+        plan("0", slots, now)
+    workflow = (root / ".github/workflows/reserve.yml").read_text(encoding="utf8")
+    assert "secrets." not in workflow and "contents: write" not in workflow
+    assert "gh workflow run pipeline.yml --ref main -f due_only=true" in workflow
