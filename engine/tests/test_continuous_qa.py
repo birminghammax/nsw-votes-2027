@@ -312,10 +312,12 @@ def test_one_partial_retry_does_not_redate_the_forecast():
     def partial(state, when):
         return read_fixtures(ledger(poll()), state=state, feed=None, now=when)
 
-    run(db, None, clock=lambda: START, scan=partial, solve=fast_model)
+    assert run(db, None, clock=lambda: START, scan=partial, solve=fast_model)
     first = db.current()
     assert first["partial"]
-    run(db, None, clock=lambda: START + timedelta(minutes=37), scan=partial, solve=unexpected)
+    assert run(db, None, clock=lambda: START + timedelta(minutes=1), scan=unexpected, solve=unexpected)
+    assert not run(db, None, clock=lambda: START + timedelta(minutes=15), scan=partial, solve=unexpected)
+    assert not run(db, None, clock=lambda: START + timedelta(minutes=37), scan=unexpected, solve=unexpected)
     assert db.current()["checked"] != first["checked"]
     assert db.current()["updated"] == first["updated"]
     run(db, None, clock=lambda: START + timedelta(days=1), scan=unexpected, solve=unexpected)
@@ -328,7 +330,7 @@ def test_failed_partial_retry_is_bounded_and_next_slot_remains_open():
         return read_fixtures(ledger(poll()), state=state, feed=None, now=when)
 
     run(db, None, manual=True, clock=lambda: START - timedelta(days=1), scan=partial, solve=fast_model)
-    run(db, None, clock=lambda: START - timedelta(hours=1), scan=unexpected, solve=unexpected)
+    assert not run(db, None, clock=lambda: START - timedelta(hours=1), scan=unexpected, solve=unexpected)
     run(db, None, clock=lambda: START, scan=partial, solve=unexpected)
     first = db.current()
     assert first["partial"] and db.state["retry_partial"]
@@ -347,6 +349,36 @@ def test_quarantine_signals_an_incomplete_check_even_if_both_feeds_respond():
     assert db.current()["partial"] and db.state["retry_partial"]
     run(db, None, clock=lambda: START + timedelta(minutes=16), scan=intake(poll()), solve=unexpected)
     assert not db.current()["partial"] and not db.state["retry_partial"]
+
+
+def test_full_campaign_serialises_primary_backup_and_catchup():
+    db = InMemory()
+    campaign = [t for day in range((CLOSE.date() - FIRST).days + 1)
+                for t in slots(FIRST + timedelta(days=day))]
+    revisions = {0, 3, 12, 34, 77, 85}
+    data = poll()
+    for i, slot in enumerate(campaign):
+        old = db.current()
+        if i in revisions:
+            data = poll(primaries=dict(alp=39-i/10, lnp=35+i/10, onp=6, grn=10, others=10))
+
+        def check(minutes, scan=unexpected, solve=unexpected):
+            run(db, None, clock=lambda: slot + timedelta(minutes=minutes), scan=scan, solve=solve)
+
+        check(-15)
+        if i % 7 == 3:
+            with pytest.raises(ValueError, match="all sources"):
+                check(0, intake(offline=True))
+            assert db.current() == old
+        check(2, intake(data), fast_model if i in revisions else unexpected)
+        assert db.state["slot"] == slot.isoformat()
+        assert (db.current()["hash"] != old["hash"]) == (i in revisions)
+        assert (db.current()["updated"] != old["updated"]) == (i in revisions)
+        check(4)
+        check(37)
+        assert len(db.updates) == i + 1 and not db.pending
+    run(db, None, clock=lambda: CLOSE, scan=unexpected, solve=unexpected, manual=True)
+    assert len(db.updates) == 86 and len(db.state["receipts"]) == len(revisions)
 
 
 def test_replay_allows_only_rounding_in_continuous_fields():

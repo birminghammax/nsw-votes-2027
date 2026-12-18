@@ -93,3 +93,40 @@ def test_monitor_runs_after_production_only(monkeypatch, verify_only):
     monkeypatch.setattr(entry, "run", lambda *_, **kw: events.append("run"))
     entry.main()
     assert events == (["replay"] if verify_only else ["run", "monitor"])
+
+
+@pytest.mark.parametrize("reserve,incomplete", [(False, True), (True, True), (True, False)])
+def test_only_an_incomplete_reserve_check_requests_a_timer(monkeypatch, tmp_path, reserve, incomplete):
+    class Clock:
+        @staticmethod
+        def now(zone):
+            from datetime import datetime
+            return datetime(2027, 2, 2, 4, 3, tzinfo=zone)
+
+    class Stub:
+        def verify_monitor(self):
+            return "partial" if incomplete else "ok"
+
+        def current(self):
+            return dict(version="fixture", sources=[], checked="fixture", hash="a"*64)
+
+    def production(archive, bundle, *, manual):
+        assert manual is not reserve
+        return incomplete
+
+    output = tmp_path / "outputs"
+    monkeypatch.setenv("PATH_A_KEY", "unused")
+    monkeypatch.setenv("PATH_A_INPUTS", "YQ==")
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "workflow_dispatch")
+    monkeypatch.setenv("DUE_ONLY", str(reserve).lower())
+    monkeypatch.setenv("VERIFY_ONLY", "false")
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(tmp_path / "summary"))
+    monkeypatch.setattr(entry, "Archive", lambda _: Stub())
+    monkeypatch.setattr(entry, "_inputs", lambda _: None)
+    monkeypatch.setattr(entry, "datetime", Clock)
+    monkeypatch.setattr(entry, "run", production)
+    entry.main()
+    lines = output.read_text().splitlines()
+    assert "ensure_reserve=yes" in lines
+    assert ("retry=yes" in lines) == (reserve and incomplete)

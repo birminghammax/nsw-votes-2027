@@ -78,6 +78,7 @@ def publish(archive, state, old, inputs, solve, clock):
 
 def run(archive, inputs, *, manual=False, scan=collect, solve=forecast,
         clock=lambda: datetime.now(SYDNEY)):
+    """Verify production and signal whether this slot needs a partial-source retry."""
     now = clock()
     due, upcoming = window(now)
     print("Sydney", now.isoformat(), "next collection", upcoming and upcoming.isoformat())
@@ -92,7 +93,7 @@ def run(archive, inputs, *, manual=False, scan=collect, solve=forecast,
         archive.verify_retry(old)
     if now >= CLOSE:
         print("Election polling closed")
-        return
+        return False
     slot = due.isoformat() if due else None
     work = state["waiting"]
     # A later slot can repair a bad checkpoint with newer evidence. Never drop
@@ -109,7 +110,7 @@ def run(archive, inputs, *, manual=False, scan=collect, solve=forecast,
     if not manual and not retry and (not due or (state["slot"] and state["slot"] >= slot)):
         archive.verify_retry(old)
         print("Live health check passed. No collection due.", old["version"])
-        return
+        return bool(due and state.get("retry_partial"))
     dirty = bool(state.get("dirty") or refresh and state["polls"]["changed"])
     polls = scan(state["polls"], now)
     polls["changed"] = polls["changed"] or dirty
@@ -132,3 +133,4 @@ def run(archive, inputs, *, manual=False, scan=collect, solve=forecast,
     archive.save(state)
     require(polls["successful"], "all sources failed, check not advanced")
     publish(archive, state, old, inputs, solve, clock)
+    return bool(due and state.get("retry_partial"))

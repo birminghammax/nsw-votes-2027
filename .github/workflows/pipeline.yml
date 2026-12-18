@@ -10,6 +10,10 @@ on:
         description: Use the Sydney schedule and skip any completed collection
         type: boolean
         default: false
+      follow_up:
+        description: Single retry of a due collection, without another retry timer
+        type: boolean
+        default: false
   schedule:
     # Sydney civil time. The calendar in Python also checks the year, closed
     # polls, the last successful slot and late or dropped workflow events.
@@ -45,6 +49,7 @@ jobs:
     outputs:
       receipt: ${{ steps.run.outputs.receipt }}
       ensure_reserve: ${{ steps.run.outputs.ensure_reserve }}
+      retry: ${{ steps.run.outputs.retry }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -63,9 +68,27 @@ jobs:
           OMP_NUM_THREADS: '1'
           SCHEDULE: ${{ github.event.schedule }}
           VERIFY_ONLY: ${{ inputs.verify_only }}
-          DUE_ONLY: ${{ inputs.due_only }}
+          DUE_ONLY: ${{ inputs.due_only || inputs.follow_up }}
           PATH_A_INPUTS: ${{ secrets.PATH_A_INPUTS }}
           PATH_A_KEY: ${{ secrets.PATH_A_KEY }}
+
+  # A failed or incomplete reserve check can also happen when cron is down.
+  # The one-shot retry waits outside this workflow's concurrency group.
+  retry:
+    needs: forecast
+    if: >-
+      ${{ !cancelled() && inputs.due_only && !inputs.follow_up && !inputs.verify_only &&
+      (needs.forecast.result == 'failure' || needs.forecast.outputs.retry == 'yes') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: write
+    steps:
+      - name: Request one delayed check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: birminghammax/nsw-votes-2027
+        run: gh workflow run reserve.yml --ref main -f slot=retry
 
   # No repository checkout or publishing credentials in the dispatch job.
   # This workflow's concurrency group serialises check-and-repair decisions.
@@ -84,7 +107,7 @@ jobs:
         run: |
           set -euo pipefail
           active=$(gh api "repos/$GH_REPO/actions/workflows/reserve.yml/runs?branch=main&event=workflow_dispatch&per_page=100" \
-            --jq '[.workflow_runs[] | select(.status != "completed" and (.display_title | endswith(" probe") | not)) | .id] | first // empty')
+            --jq '[.workflow_runs[] | select(.status != "completed" and (.display_title | test(" (probe|retry)$") | not)) | .id] | first // empty')
           if [[ -n "$active" ]]; then
             echo "Existing reserve run $active"
           else

@@ -24,7 +24,7 @@ def main():
             return
         reserve = dispatched and os.getenv("DUE_ONLY") == "true"
         manual = dispatched and not reserve
-        run(archive, bundle, manual=manual)
+        retry = run(archive, bundle, manual=manual)
         # A monitor outage must never roll back a confirmed forecast.
         print("Collection monitor", archive.verify_monitor())
         now = datetime.now(SYDNEY)
@@ -37,6 +37,8 @@ def main():
             with open(os.environ["GITHUB_OUTPUT"], "a") as output:
                 if window(now)[1] is not None:
                     print("ensure_reserve=yes", file=output)
+                if reserve and retry:
+                    print("retry=yes", file=output)
                 if manual or now.weekday() == 0 and (reserve or os.getenv("SCHEDULE", "").startswith("0 4")):
                     print("receipt=yes", file=output)
 

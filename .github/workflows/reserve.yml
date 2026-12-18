@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       slot:
-        description: Calendar index 0 to 85, resume a missing timer, or probe without a successor
+        description: Calendar index 0 to 85, resume a missing timer, retry once, or probe
         type: string
         default: probe
         required: true
@@ -57,6 +57,7 @@ jobs:
           EARLIEST: ${{ needs.plan.outputs.earliest }}
           FOLLOWING: ${{ needs.plan.outputs.following }}
           COLLECT: ${{ needs.plan.outputs.collect }}
+          SLOT: ${{ inputs.slot }}
         run: |
           set -euo pipefail
           [[ "$EARLIEST" =~ ^[0-9]{10}$ ]] && [[ "$(date +%s)" -ge "$EARLIEST" ]] || exit 1
@@ -65,7 +66,9 @@ jobs:
             [[ "$FOLLOWING" =~ ^(0|[1-9][0-9]?)$ ]] && [[ "$FOLLOWING" -le 85 ]] || exit 1
             gh workflow run reserve.yml --ref main -f slot="$FOLLOWING" || status=$?
           fi
-          if [[ "$COLLECT" == 1 ]]; then
+          if [[ "$SLOT" == retry ]]; then
+            gh workflow run pipeline.yml --ref main -f follow_up=true || status=$?
+          elif [[ "$COLLECT" == 1 ]]; then
             gh workflow run pipeline.yml --ref main -f due_only=true || status=$?
           fi
           exit "$status"

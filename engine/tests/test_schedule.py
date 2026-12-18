@@ -47,7 +47,11 @@ def test_workflow_guards():
     assert "python -m pipeline" not in workflow and "DATABASE_URL" not in workflow
     assert "secrets.PATH_A_INPUTS" in workflow and "secrets.PATH_A_KEY" in workflow
     assert "contents: write" not in workflow.split("\n  receipt:\n")[0]
-    assert "DUE_ONLY: ${{ inputs.due_only }}" in workflow
+    assert "DUE_ONLY: ${{ inputs.due_only || inputs.follow_up }}" in workflow
+    retry = workflow.split("\n  retry:\n")[1].split("\n  reserve:\n")[0]
+    assert "inputs.due_only && !inputs.follow_up && !inputs.verify_only" in retry
+    assert "needs.forecast.result == 'failure'" in retry and "needs.forecast.outputs.retry == 'yes'" in retry
+    assert "slot=retry" in retry and "secrets." not in retry and "actions/checkout" not in retry
 
 
 def test_reserve_covers_every_slot_without_drifting_or_recursing_after_close():
@@ -61,6 +65,7 @@ def test_reserve_covers_every_slot_without_drifting_or_recursing_after_close():
     start = slots[0] - timedelta(days=2)
     assert plan("0", slots, start) == ("nsw-poll-1440m", int(start.timestamp()) + 86395, "0", False)
     assert plan("probe", slots, start) == ("nsw-poll-1m", int(start.timestamp()) + 55, "", True)
+    assert plan("retry", slots, start) == ("nsw-poll-15m", int(start.timestamp()) + 900, "", True)
     now = slots[0] + timedelta(minutes=3)
     for i, target in enumerate(slots[1:], 1):
         name, earliest, following, collect = plan(str(i), slots, now)
@@ -79,11 +84,12 @@ def test_reserve_covers_every_slot_without_drifting_or_recursing_after_close():
     workflow = (root / ".github/workflows/reserve.yml").read_text(encoding="utf8")
     assert "secrets." not in workflow and "contents: write" not in workflow
     assert "gh workflow run pipeline.yml --ref main -f due_only=true" in workflow
-    assert 'if [[ "$COLLECT" == 1 ]]' in workflow
+    assert 'elif [[ "$COLLECT" == 1 ]]' in workflow
+    assert 'if [[ "$SLOT" == retry ]]' in workflow and "-f follow_up=true" in workflow
     pipeline = (root / ".github/workflows/pipeline.yml").read_text(encoding="utf8")
     repair = pipeline.split("\n  reserve:\n")[1].split("\n  receipt:\n")[0]
     assert "actions: write" in repair and "secrets." not in repair and "actions/checkout" not in repair
-    assert 'endswith(" probe")' in repair and "slot=resume" in repair
+    assert 'test(" (probe|retry)$")' in repair and "slot=resume" in repair
 
 
 def test_reserve_recovers_stale_jobs_and_stages_short_waits_without_collecting_early():

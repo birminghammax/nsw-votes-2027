@@ -28,6 +28,8 @@ def waits():
 def plan(index, slots, now):
     if index == "probe":
         return Wake("nsw-poll-1m", int(now.timestamp()) + 55, "", True)
+    if index == "retry":
+        return Wake("nsw-poll-15m", int(now.timestamp()) + 900, "", True)
     if index == "resume":
         # Recovery is requested after a production check. Only arm future work.
         index = str(bisect_right(slots, now))
