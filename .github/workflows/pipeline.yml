@@ -1,4 +1,5 @@
 name: NSW Votes 2027 Path A
+run-name: NSW Votes · ${{ github.event_name }} · ${{ github.event.schedule || 'on demand' }}
 on:
   workflow_dispatch:
     inputs:
@@ -15,6 +16,11 @@ on:
         type: boolean
         default: false
   schedule:
+    # Commissioning on 19 December AEDT, before any collection is due.
+    # Compare native UTC delivery with the same scheduler using Sydney time.
+    - cron: '11,23,41 19 18 12 *'
+    - cron: '17,29,47 6 19 12 *'
+      timezone: Australia/Sydney
     # Sydney civil time. The calendar in Python also checks the year, closed
     # polls, the last successful slot and late or dropped workflow events.
     - cron: '0 4 * 1,12 1'
