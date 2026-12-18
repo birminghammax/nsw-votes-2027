@@ -2,7 +2,7 @@
 
 ## Evidence and modelling
 
-- The repository contains no verified live polling series, production forecast or complete set of reviewed historical returns. The four [backtest years](backtest-results.md) remain unscored. The model's default parameters lack empirical calibration. Synthetic checks demonstrate behaviour only.
+- The [four historical benchmarks](backtest-results.md) use private local inputs and fixed final pairs. The candidate model remains unscored and its default parameters lack empirical calibration. No production forecast has been approved.
 - This is an aggregate Assembly model. It cannot claim respondent-level MRP. Missing candidate evidence, changes in local support, OPV exhaustion, non-classic final pairs and uncertain transfers can materially change seat estimates. Conditional views need stored joint draws. The simulator illustrates hypothetical assumptions.
 - The local ABS import uses an older Census geography. A verified correspondence and official district polygons, locality mappings, candidate lists and returns are prerequisites for complete profiles. Browser-only polygons have no electoral significance.
 - Polling adapters support specified formats. Live endpoint layouts, licences and rate limits need review. Restricted sources require authorised manual evidence. Scanned PDFs and arbitrary spreadsheets are unsupported. Discovery is a review queue. The 20 queries are derived from the project topics.

@@ -93,4 +93,7 @@ def report(root):
 if __name__ == "__main__":
     import sys
     path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(".local-data")
-    Path("docs/backtest-results.md").write_text(report(path), encoding="utf-8")
+    # Keep candidate runs separate from the reviewed fixed-pair report.
+    output = Path(".local-data/candidate-backtest.md")
+    output.parent.mkdir(exist_ok=True)
+    output.write_text(report(path), encoding="utf-8")

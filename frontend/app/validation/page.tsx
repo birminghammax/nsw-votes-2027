@@ -3,6 +3,7 @@ import { getHistoricalCoverage } from "../data";
 export const metadata = { title: "Historical validation | NSW Votes 2027" };
 export default async function Page() {
   const years = text.split(/^## /m).slice(1);
+  const fixed = text.includes("Fixed-pair benchmark");
   const coverage = await getHistoricalCoverage();
   return (
     <article className="max-w-3xl">
@@ -14,8 +15,9 @@ export default async function Page() {
         election. Synthetic tests are excluded.
       </p>
       <p>
-        We compare the election-day model with uniform swing and an equally
-        weighted polling average. Both benchmarks retain NSW preference flows.
+        {fixed
+          ? "The district benchmark keeps pre-election final pairs fixed and compares district variation with uniform swing and equal poll weights. It cannot predict new challengers. Scores use local NSWEC returns for all 93 districts in each year. The candidate model remains unscored."
+          : "We compare the election-day model with uniform swing and an equally weighted polling average."}{" "}
         Four elections offer limited evidence even with complete records.
       </p>
       {years.map((block) => {
@@ -25,7 +27,7 @@ export default async function Page() {
         return (
           <section key={year}>
             <h2>{year}</h2>
-            <p>Verified final results for {count} of 93 districts.</p>
+            <p>Verified final results in this database for {count} of 93 districts.</p>
             <p>
               {methods.length
                 ? notes.join(" ").replaceAll("`", "")
@@ -55,7 +57,7 @@ export default async function Page() {
       })}
       <h2>How to read the scores</h2>
       <p>
-        MAE and RMSE measure candidate primary errors in percentage points. RMSE
+        MAE and RMSE measure {fixed ? "statewide group" : "candidate"} primary errors in percentage points. RMSE
         gives large errors more weight. Seat errors subtract actual totals from
         expected totals. Accuracy measures correct winner calls. Lower Brier
         scores indicate smaller probability errors.
@@ -63,7 +65,7 @@ export default async function Page() {
       <p>
         Calibration groups list decile, count, mean probability and observed win
         rate. Coverage measures how often bloc totals fall within each central
-        interval.
+        interval. {fixed && "Actual totals and errors are ordered Labor, Coalition, all others. Coverage counts blocs out of three for the 80% and 95% intervals."}
       </p>
       <a href="/methodology">Read the methodology</a>
     </article>

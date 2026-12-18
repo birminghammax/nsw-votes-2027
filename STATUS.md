@@ -1,3 +1,13 @@
+# Local NSW polling review and historical benchmark | 18 December 2026
+
+[Results](docs/backtest-results.md) and [evidence and replay](docs/pendulum-review.md) cover eight campaign observations and eight post-election waves. Wikimedia REST was excluded by robots and the public article triggered the challenge detector. Dated public reports supplied the private cohort. Coverage is selective and includes secondary sources. No automated reader or production review state changed.
+
+The fixed-pair model scored 327 of 372 winning blocs against checked NSWEC returns. The 95% intervals covered nine of twelve bloc totals. Pre-election reconstruction avoids target returns in predictions but lacks contemporaneous sealed snapshots. The candidate-level OPV engine still needs reviewed candidate and transfer evidence.
+
+The private 50,000-draw run is in `.local-data/nsw-review-2026-12-18.json`. Five recent polls inform statewide primaries. Only two DemosAU polls inform the seat swing. Fixed 2023 pairs preclude new One Nation finalists. Keep this exploratory output local. Raw files and the forecast remain ignored.
+
+Passed 173 engine tests, 13 frontend tests, TypeScript, report parsing, deterministic forecast replay and whitespace checks. GitHub reported the pipeline manually disabled and activation flags off. No deployment, Neon write, paid service or billing change.
+
 # Optional NSW polling intake · 18 December 2026
 
 **Both readers remain off.** No deployment, billing change, Neon write, GitHub
