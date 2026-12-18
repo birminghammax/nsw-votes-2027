@@ -1,0 +1,218 @@
+import { notFound } from "next/navigation";
+import { getData } from "../../data";
+import { slug, type Forecast, type Shares } from "../../types";
+import { incumbent, percent } from "../seat";
+import Atlas from "../../map/atlas";
+function SharesList({
+  title,
+  shares,
+}: {
+  title: string;
+  shares?: Shares | null;
+}) {
+  return (
+    <div className="mb-4">
+      <h3>{title}</h3>
+      {shares && Object.keys(shares).length ? (
+        <dl>
+          {Object.entries(shares).map(([name, value]) => (
+            <div
+              key={name}
+              className="flex justify-between gap-4 py-1 border-b border-rule"
+            >
+              <dt>{name}</dt>
+              <dd>{percent(value)}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        "Unavailable"
+      )}
+    </div>
+  );
+}
+function Model({
+  title,
+  model,
+  name,
+}: {
+  title: string;
+  model: Forecast | null;
+  name: string;
+}) {
+  const estimate = model?.seats[name];
+  return (
+    <div className="panel">
+      <h3 className="text-2xl">{title}</h3>
+      {estimate && model ? (
+        <>
+          <p>
+            Calculated {model.calculated_at} · {model.model_version}
+          </p>
+          <SharesList title="Win probabilities" shares={estimate.win} />
+          <SharesList
+            title="Two-candidate final pairs"
+            shares={estimate.pairs}
+          />
+          <SharesList
+            title="Estimated primary vote"
+            shares={estimate.primary}
+          />
+          <p>
+            Estimated exhaustion · {percent(estimate.exhaustion)}
+            <br />
+            Evidence quality · {estimate.evidence ?? "Unavailable"}
+          </p>
+        </>
+      ) : (
+        "No estimate published."
+      )}
+    </div>
+  );
+}
+export default async function Profile({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug: key } = await params;
+  const { districts, forecast, nowcast, polls } = await getData();
+  const d = districts.find((d) => slug(d.name) === key);
+  if (!d) notFound();
+  const local = polls.filter((p) => p.district === d.name);
+  return (
+    <>
+      <p className="eyebrow">
+        <a href="/electorates">Electorates</a> / {d.region ?? "New South Wales"}
+      </p>
+      <h1>{d.name}</h1>
+      <div className="grid gap-6 md:grid-cols-2">
+        <div>
+          <p>
+            Incumbent · <strong>{incumbent(d)?.name ?? "Unconfirmed"}</strong>
+          </p>
+          <h2>2027 candidates</h2>
+          {d.candidates.length ? (
+            d.candidates.map((c, i) => (
+              <p key={i}>
+                {c.name} · {c.party ?? "Affiliation unavailable"}
+              </p>
+            ))
+          ) : (
+            <p>No verified candidates recorded.</p>
+          )}
+          <a href="/map">Explore the statewide map</a>
+        </div>
+        <Atlas focus={d.name} />
+      </div>
+      <section>
+        <h2>Observed local polls</h2>
+        {local.length ? (
+          local.map((p) => (
+            <div className="panel mb-3" key={p.id}>
+              <h3>
+                {p.pollster} · {p.published_at.slice(0, 10)}
+              </h3>
+              <p>
+                Fieldwork {p.field_start ?? "unknown"} to{" "}
+                {p.field_end ?? "unknown"} · Sample {p.sample_size ?? "unknown"}
+              </p>
+              {Object.entries(p.estimates).map(([metric, shares]) => (
+                <SharesList
+                  key={metric}
+                  title={metric.replaceAll("_", " ")}
+                  shares={shares}
+                />
+              ))}
+              {p.links.map((url) => (
+                <a className="block" key={url} href={url}>
+                  {url}
+                </a>
+              ))}
+            </div>
+          ))
+        ) : (
+          <p>No verified local surveys recorded.</p>
+        )}
+      </section>
+      <section>
+        <h2>Modelled estimates</h2>
+        <div className="grid gap-6 md:grid-cols-2">
+          <Model title="Nowcast" model={nowcast} name={d.name} />
+          <Model title="Election-day forecast" model={forecast} name={d.name} />
+        </div>
+      </section>
+      <section>
+        <h2>Official results and preference flows</h2>
+        {!d.results.length && (
+          <p>No verified final returns matched to these boundaries.</p>
+        )}
+        {d.results.map((r) => (
+          <div className="mb-6" key={r.year}>
+            <h3>{r.year} · Final result</h3>
+            <p>
+              Formal votes · {r.formal ?? "Unknown"}
+              <br />
+              Exhausted ballots · {r.exhausted ?? "Unknown"}
+            </p>
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label={r.year + " results"}
+              className="overflow-auto"
+            >
+              <table>
+                <thead>
+                  <tr>
+                    <th>Candidate</th>
+                    <th>Party</th>
+                    <th>Primary votes</th>
+                    <th>Final two votes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {r.candidates.map((c, i) => (
+                    <tr key={i}>
+                      <td>
+                        {c.name}
+                        {c.elected && " (elected)"}
+                      </td>
+                      <td>{c.party ?? "Unknown"}</td>
+                      <td>{c.primary ?? "Unknown"}</td>
+                      <td>{c.tcp ?? "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <details className="py-4">
+              <summary>Optional preferential transfers</summary>
+              {r.transfers.length
+                ? r.transfers.map((t, i) => (
+                    <p key={i}>
+                      Round {t.round} · {t.from} → {t.to ?? "Exhausted"} ·{" "}
+                      {t.votes} votes
+                    </p>
+                  ))
+                : "No round data recorded."}
+            </details>
+            {r.url && <a href={r.url}>Official source</a>}
+          </div>
+        ))}
+      </section>
+      <section>
+        <h2>ABS Census demographics</h2>
+        {d.census.length ? (
+          d.census.map((c, i) => (
+            <p key={i}>
+              {c.year} · {c.variable} · {c.value ?? "Unknown"} {c.unit} (
+              {c.method})
+            </p>
+          ))
+        ) : (
+          <p>No Census figures matched to these boundaries.</p>
+        )}
+      </section>
+    </>
+  );
+}

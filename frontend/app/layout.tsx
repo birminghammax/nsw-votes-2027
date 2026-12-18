@@ -1,10 +1,42 @@
 import "./globals.css";
 import type { ReactNode } from "react";
-
-export const metadata = {
-  title: "NSW Votes 2027 — The Road to 47",
-};
-
-export default function RootLayout({ children }: { children: ReactNode }) {
-  return <html lang="en-AU"><body>{children}</body></html>;
+import { getData } from "./data";
+import Navigation from "./navigation";
+export const dynamic = "force-dynamic";
+export const metadata = { title: "NSW Votes 2027 — The Road to 47" };
+export default async function RootLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const data = await getData();
+  return (
+    <html lang="en-AU">
+      <body>
+        <a href="#content" className="skip">
+          Skip to content
+        </a>
+        {data.demo && (
+          <div role="note" aria-label="Demonstration notice" className="demo">
+            DEMONSTRATION DATA — NOT A REAL ELECTION FORECAST.
+          </div>
+        )}
+        <Navigation
+          districts={data.districts.map(({ name, places }) => ({
+            name,
+            places,
+          }))}
+        />
+        <main id="content" className="wrap">
+          {children}
+        </main>
+        <footer className="wrap">
+          <strong>NSW Votes 2027</strong>
+          <a href="/methodology">Methodology</a>
+          <a href="/sources">Data sources & licensing</a>
+          <a href="/about">About & corrections</a>
+        </footer>
+      </body>
+    </html>
+  );
 }

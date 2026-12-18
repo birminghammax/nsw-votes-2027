@@ -1,3 +1,7 @@
 import type { NextConfig } from "next";
-
-export default { output: "export" } satisfies NextConfig;
+export default {
+  serverExternalPackages: ["pg", "@electric-sql/pglite"],
+  devIndicators: false,
+  agentRules: false,
+  experimental: { agentUpgrade: false },
+} satisfies NextConfig;

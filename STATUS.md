@@ -1,4 +1,20 @@
-# Milestone 3 · 18 December 2026
+# Milestone 4 · 18 December 2026
+
+Frontend and Public API implemented locally. **Milestone 5 has not started.** No live forecasts, remote database changes, deployment, scheduled jobs, messages or billing.
+
+The [frontend guide](docs/public-frontend.md) covers running the site, the API, migration 005 and verification commands. The Next.js server replaces the static shell to support read-only PostgreSQL queries. Without a configured database it uses an isolated in-memory PGlite instance with the migration seeds. The three workers delivered the 14 public modules, 93 electorate profiles and four transparency pages. The weekly archive displays existing publications only.
+
+## Milestone 4 verification
+
+- Production build, TypeScript, three frontend tests, three database tests and whitespace checks passed. The Windows sandbox blocked Turbopack junction creation, so the production build ran with expanded permissions.
+- Chrome checked 21 representative routes at 320, 360, 768 and 1280 pixels with empty and demonstration databases. No page overflow or axe violations at the tested accessibility widths (360 and 1280). All 93 electorate URLs returned the correct headings. This is a basic automated check, not WCAG certification.
+- Disposable fixtures exercised publication filtering, the persistent demo banner, polling chart selection, CSV download, ambiguous postcode search, conditional paths over 50,000 draws, nine scenario presets, URL replay and reset. Browser-only test polygons exercised the statewide map, two Sydney insets and ten layers. Fixed a chart hydration mismatch and MapLibre worker loading before the successful rerun.
+
+## Remaining evidence and verification gaps
+
+No verified polls, official results, current polygons, locality correspondence, reviewed candidates or forecasts have been loaded into the public site. Historical validation displays the four unscored years from Milestone 3. The ABS geography still requires correspondence. Conditional probabilities require published joint winners. The simulator illustrates a hypothetical Labor–Coalition final pair with a regional adjustment and does not estimate seat totals. Hosted PostgreSQL, real spatial data and assistive technology remain untested. No public corrections contact was supplied.
+
+## Milestone 3 archive · 18 December 2026
 
 The [statistical engine](docs/statistical-engine.md) is implemented locally in engine/model. It produces separate polling averages, nowcasts and election-day simulations with NSW OPV, conditional Road to 47 calculations, tipping frequencies and replay manifests. Milestone 4 has not started. No real forecast was generated, no services activated and no data published.
 

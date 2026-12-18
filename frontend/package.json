@@ -2,22 +2,36 @@
   "name": "nsw-votes-web",
   "private": true,
   "scripts": {
+    "predev": "node prepare-map.mjs",
+    "prebuild": "node prepare-map.mjs",
     "dev": "next dev",
+    "start": "next start",
+    "test": "node --test tests/public.test.mjs app/forecast/tests.mjs",
+    "check:browser": "node tests/browser.mjs",
     "build": "next build",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "d3": "^7.9.2",
+    "maplibre-gl": "^6.22.0",
     "next": "^16",
+    "pg": "^8.23.1",
     "react": "^19",
     "react-dom": "^19"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4",
-    "tailwindcss": "^4",
-    "postcss": "^8",
-    "typescript": "^5.9",
+    "@types/d3": "^7.4.3",
+    "@types/node": "^24",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@types/node": "^24"
+    "axe-core": "^4.14.1",
+    "postcss": "^8",
+    "prettier": "^3.10.3",
+    "tailwindcss": "^4",
+    "typescript": "^5.9"
   }
 }

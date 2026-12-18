@@ -1,0 +1,12 @@
+import { getData } from "../data";
+import Explorer from "./explorer";
+export default async function MapPage() {
+  const { districts, forecast } = await getData();
+  return (
+    <>
+      <p className="eyebrow">Legislative Assembly · 2027</p>
+      <h1>NSW electoral map</h1>
+      <Explorer districts={districts} forecast={forecast} />
+    </>
+  );
+}

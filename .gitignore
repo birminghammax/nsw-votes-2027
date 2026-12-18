@@ -157,6 +157,7 @@ vite.config.ts.timestamp-*
 .nx/migrate-runs
 
 frontend/out/
+frontend/public/maplibre/
 frontend/.next/
 frontend/next-env.d.ts
 __pycache__/
