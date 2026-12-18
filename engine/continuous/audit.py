@@ -1,4 +1,5 @@
 """Separate public readback. No access to signing material or the private archive."""
+from base64 import b64decode
 from hashlib import sha256
 import json
 import os
@@ -44,13 +45,25 @@ def audit():
     if sha256(payload).hexdigest() != digest or json.loads(payload)["version"] != data["version"]:
         raise ValueError("snapshot mismatch")
     record = {k:data[k] for k in ("version", "hash", "cutoff", "checked", "updated", "partial")}
+    head = api("git/ref/heads/" + BRANCH)
+    parent = head["object"]["sha"] if head else None
+    if parent:
+        # A backup or health check can verify an already recorded collection.
+        # Read the exact parent used below, so a moving branch cannot mix runs.
+        file = api("contents/verified.json?ref=" + parent)
+        if file.get("encoding") != "base64":
+            raise ValueError("unsupported receipt encoding")
+        prior = json.loads(b64decode(file["content"]))
+        if all(k in prior and type(prior[k]) is type(v) and prior[k] == v
+               for k, v in record.items()):
+            print("Already recorded production digest", digest, "on", BRANCH, parent)
+            return
     record["run"] = int(os.environ["GITHUB_RUN_ID"])
     record["commit"] = os.environ["GITHUB_SHA"]
-    head = api("git/ref/heads/" + BRANCH)
     tree = api("git/trees", dict(tree=[dict(path="verified.json", type="blob", mode="100644",
                                             content=json.dumps(record, indent=2)+"\n")]))
     commit = api("git/commits", dict(message="Verify Path A " + digest[:12], tree=tree["sha"],
-                                     parents=[head["object"]["sha"]] if head else []))
+                                     parents=[parent] if parent else []))
     if head:
         api("git/refs/heads/" + BRANCH, dict(sha=commit["sha"], force=False))
     else:

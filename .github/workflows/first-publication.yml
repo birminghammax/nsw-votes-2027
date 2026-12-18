@@ -1,0 +1,88 @@
+name: Verify first NSW publication
+run-name: NSW publication · ${{ inputs.watch && 'Monday watch' || 'readiness check' }}
+on:
+  workflow_dispatch:
+    inputs:
+      watch:
+        description: Wait for the 21 December 2026 Sydney collection
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: nsw-first-publication-${{ inputs.watch }}
+  cancel-in-progress: false
+
+jobs:
+  baseline:
+    if: github.repository == 'birminghammax/nsw-votes-2027' && github.ref == 'refs/heads/main' && !inputs.watch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Verify the existing release against the public receipt
+        working-directory: engine
+        run: python3 -B -u -m continuous.first_publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PHASE: baseline
+
+  observe:
+    if: github.repository == 'birminghammax/nsw-votes-2027' && github.ref == 'refs/heads/main' && inputs.watch
+    runs-on: ubuntu-latest
+    environment:
+      name: nsw-first-publication
+      deployment: false
+    timeout-minutes: 30
+    outputs:
+      recover: ${{ steps.observe.outputs.recover }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Verify Monday's release, snapshot, pages and receipt
+        id: observe
+        working-directory: engine
+        run: python3 -B -u -m continuous.first_publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PHASE: observe
+
+  recover:
+    needs: observe
+    if: needs.observe.outputs.recover == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: write
+    steps:
+      - name: Request a single due-only check if the production workflow is idle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: birminghammax/nsw-votes-2027
+        run: |
+          set -euo pipefail
+          active=$(gh api "repos/$GH_REPO/actions/workflows/pipeline.yml/runs?branch=main&per_page=30" \
+            --jq '[.workflow_runs[] | select(.status != "completed")] | length')
+          if [[ "$active" == 0 ]]; then
+            gh workflow run pipeline.yml --ref main -f due_only=true
+          fi
+
+  confirm:
+    needs: [observe, recover]
+    if: ${{ !cancelled() && needs.observe.outputs.recover == 'yes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Follow recovery through a verified publication
+        working-directory: engine
+        run: python3 -B -u -m continuous.first_publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PHASE: confirm

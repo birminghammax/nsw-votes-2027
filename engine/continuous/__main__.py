@@ -3,13 +3,27 @@ from base64 import b64decode
 from pathlib import Path
 import os
 from tempfile import TemporaryDirectory
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from auto_model import _inputs
 from .calendar import SYDNEY, CLOSE, window
 from .replay import replay
 from .run import run
 from .transport import Archive
+
+
+def needs_receipt(manual, now, due, checked):
+    """Use the confirmed Sydney collection, regardless of which trigger arrived."""
+    if not checked:
+        return False
+    if manual:
+        return True
+    # At Monday preflight, the latest due slot may still be last Monday.
+    # A delayed weekly scan can instead complete on Tuesday or later.
+    monday = now.date() - timedelta(days=now.weekday())
+    if not due or due.date() != monday:
+        return False
+    return due <= datetime.fromisoformat(checked) <= now
 
 
 def main():
@@ -30,16 +44,17 @@ def main():
         now = datetime.now(SYDNEY)
         if now < CLOSE and os.getenv("GITHUB_OUTPUT"):
             live = archive.current()
+            due, upcoming = window(now)
             with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
                 print("### Production verified", file=summary)
                 print(live["version"], "·", len(live["sources"]), "surveys · checked", live["checked"], file=summary)
                 print("\nSHA-256", live["hash"], file=summary)
             with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-                if window(now)[1] is not None:
+                if upcoming is not None:
                     print("ensure_reserve=yes", file=output)
                 if reserve and retry:
                     print("retry=yes", file=output)
-                if manual or now.weekday() == 0 and (reserve or os.getenv("SCHEDULE", "").startswith("0 4")):
+                if needs_receipt(manual, now, due, live["checked"]):
                     print("receipt=yes", file=output)
 
 
