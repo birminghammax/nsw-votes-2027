@@ -12,7 +12,10 @@ BRANCH = "codex/forecast-receipts"
 
 
 def get(url):
-    with urllib.request.urlopen(SITE + url, timeout=30) as response:
+    request = urllib.request.Request(SITE + url, headers={
+        "User-Agent": "NSWVotesAudit/1.0 (+https://github.com/birminghammax/nsw-votes-2027)",
+        "Accept": "application/json"})
+    with urllib.request.urlopen(request, timeout=30) as response:
         return response.read()
 
 
