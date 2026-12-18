@@ -26,6 +26,9 @@ on:
       timezone: Australia/Sydney
     - cron: '37 8,12,16 13 3 *'
       timezone: Australia/Sydney
+    # Launch verification. On 19 December there is no collection slot.
+    - cron: '*/5 3-4 19 12 *'
+      timezone: Australia/Sydney
 
 permissions:
   contents: read
