@@ -1,3 +1,27 @@
+# Final private research candidate | Pass 4b | 18 December 2026
+
+**Frozen for prospective research. Promotion withheld.** [Verification and freeze record](docs/calibration-v4b.md) confirms exact Stage C reproduction in all 372 contests with five retained parameters. The primary run called 331 correctly and recorded finite raw log loss .35143. Three [original gates](docs/pass4-protocol.md) still fail. Overall Brier was .166971, unselected Brier .148303 and 95% coverage 20/22. Both repeat seeds passed the stability test, though one raised the 95% interval score to 12.77. All four nomination scenarios passed both announcement checks. All 223 engine tests passed. The 2027 holdouts remain prospective. No retuning, forecast publication, deployment or charges. All 25 private archive files stay local and Git-ignored.
+
+# Fourth private calibration pass | 18 December 2026
+
+**Pass 4 completed and held back.** The [frozen protocol](docs/pass4-protocol.md) preceded implementation. The [4A–4E review](docs/calibration-v4.md) recorded 334/372 correct, finite native log loss .35679 and three failed gates. Brier was .16894 against .16500, the 272 unselected contests scored .14899 against Pass 2's .14742, and 95% coverage was 20/22 against 21/22. All 28 by-elections are development data. Dated runs called 4/7 with both majors and 11/12 with one absent. The Greens and Coalition invariance checks passed. All 219 engine tests passed. The 2027 nominations and general election remain prospective. Previous models and forecasts are unchanged. New runs are private, local and Git-ignored. No hosted changes or charges.
+
+# Frozen Pass 3 audit | 18 December 2026
+
+[Audit and by-election evaluation](docs/pass3-audit.md) reproduced 333/372 correct for Pass 3 against 323/372 for uniform swing. No direct use of target results was detected. Seven selected districts account for 99.2% of the Brier gain over Pass 2. In unused by-elections with dated polls, the frozen simulator called 2/3 with both majors and 10/10 with one absent. Removing Greens names changed no estimates. Port Stephens affected two regional scenarios. All 200 engine tests passed. Pass 4 remains paused. Model, forecasts and hosted settings are unchanged.
+
+# Third private calibration pass | 18 December 2026
+
+[Regional evidence and scenario review](docs/calibration-v3.md) covers 333/372 correct calls, Brier .1571 and 20/22 bloc totals inside the 95% intervals. Historical One Nation fields were small and all three 2019 Shooters victories remained missed. The partial 2027 register contains 74 party announcements and two reported independent declarations. Six conditional runs remain local. No publication or hosted changes. All 200 engine tests passed.
+
+# Second private calibration pass | 18 December 2026
+
+[Four replays and component comparison](docs/calibration-v2.md) gave 331/372 correct, Brier .1703 and 19/22 bloc totals inside 95% intervals. The adjusted years identified nine of 14 independent winners and seven of 12 minor-party winners. Reweighting alone gave one more correct call than the full model. All 195 engine tests passed. The 2027 scenario remains offline and excluded from Git. No deployment or paid usage.
+
+# Private calibration review | 18 December 2026
+
+[Four historical replays](docs/calibration.md) matched the original scores and both benchmarks. With 2011 as the starting point, the adjusted model improved 2015–2023 Brier from 0.223 to 0.202 and 95% coverage from 11/17 to 14/17. Correct calls fell from 243 to 242 of 279. Independent and minor-party misses remain unresolved. The private experimental 2027 simulation is separate from the original. No deployment or publication. All 190 engine tests passed.
+
 # Candidate OPV replay | 18 December 2026
 
 [Scores](docs/backtest-results.md) and [source audit](docs/opv-review.md) cover 2,168 reconstructed ballot records and 1,189 checked NSWEC exclusions. Earlier counts only informed later elections. The 2011 fold used 2007 Parliamentary data. Penrith 2011 and 19 conflicting distributions are excluded from transfer training. The historical fields are identity-only reconstructions from official records, without contemporaneously sealed snapshots.

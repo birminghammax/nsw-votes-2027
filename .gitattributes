@@ -1,0 +1,20 @@
+# The offline replay manifests hash checkout bytes. Keep their original endings.
+/SPEC.md text eol=crlf
+/docs/pass4-protocol.md text eol=lf
+/engine/model/__init__.py text eol=lf
+/engine/model/__main__.py text eol=lf
+/engine/model/backtest.py text eol=crlf
+/engine/model/counts.py text eol=crlf
+/engine/model/pendulum.py text eol=crlf
+/engine/model/replay.py text eol=crlf
+/engine/model/simulation.py text eol=lf
+/engine/src/nsw_votes/official.py text eol=lf
+/engine/pass4/*.py text eol=lf
+/engine/pass4b.py text eol=lf
+/engine/audit_pass4.py text eol=lf
+/engine/verify_pass4b.py text eol=lf
+
+# These earlier calibration sources contain mixed LF and CRLF bytes.
+/engine/model/calibration.py -text whitespace=cr-at-eol
+/engine/model/swing_calibration.py -text whitespace=cr-at-eol
+/engine/model/third/*.py -text whitespace=cr-at-eol

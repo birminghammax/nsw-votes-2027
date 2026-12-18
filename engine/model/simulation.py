@@ -125,7 +125,7 @@ def simulate(data, kind="ELECTION_DAY", cfg=None):
     return _draws(data, kind, cfg, days, districts, groups, prior, avg)
 
 
-def _draws(data, kind, cfg, days, districts, groups, prior, avg):
+def _draws(data, kind, cfg, days, districts, groups, prior, avg, *, calibrator=None):
     """Shared candidate simulation after input checks and poll aggregation."""
     baseline = kind in ("SIMPLE_AVERAGE", "UNIFORM_SWING")
     drift = 0 if kind == "NOWCAST" else cfg.drift_sd_30d*np.sqrt(days/30)
@@ -188,6 +188,9 @@ def _draws(data, kind, cfg, days, districts, groups, prior, avg):
         pairs = np.zeros((k,k), dtype=int)
         primary = np.zeros(k)
         exhausted = 0.
+        adjust = calibrator
+        if not baseline and hasattr(calibrator, "for_seat"):
+            adjust = calibrator.for_seat(name)
         for start in range(0, cfg.draws, cfg.batch):
             s = slice(start, start+cfg.batch)
             delta = swing[s]
@@ -196,7 +199,9 @@ def _draws(data, kind, cfg, days, districts, groups, prior, avg):
             support = normalise(centre + delta[:, idx]*portion)
             if local:
                 support = (1-weight)*support + weight*observed
-            if not baseline:
+            if adjust is not None and not baseline:
+                support = adjust(rng, support, party, s)
+            elif not baseline:
                 support = normalise(support + rng.normal(0, cfg.seat_sd, support.shape))
             win, second, margin, lost = opv(support, flows, exhaust)
             winners[s,j] = codes[win]

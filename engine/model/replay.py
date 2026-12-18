@@ -189,7 +189,7 @@ def snapshot(year):
                 polls=pinned("reviewed-nsw.json")[str(year)], config=asdict(CFG))
 
 
-def simulate_fold(data, method):
+def simulate_fold(data, method, *, calibrator=None):
     day = date.fromisoformat(data["day"])
     cutoff = date.fromisoformat(data["cutoff"])
     require(day == POLL_DAY[day.year] and cutoff < day and data["baseline"] == day.year-4,
@@ -197,7 +197,7 @@ def simulate_fold(data, method):
     groups = data["groups"]
     avg = aggregate(data["polls"], cutoff, groups, method == "SIMPLE_AVERAGE")
     return _draws(data, method, CFG, (day-cutoff).days, sorted(data["seats"]), groups,
-                  shares(data["prior"]), avg)
+                  shares(data["prior"]), avg, calibrator=calibrator)
 
 
 def main():
@@ -230,11 +230,18 @@ def main():
     files = [f"{prefix}{year}.json" for year in POLL_DAY if year < 2027
              for prefix in ("ballot", "rounds", "scores", "fold")]
     files += ["draws2027.npz", "forecast2027.json", "fold2027.json", "excluded2011.json"]
-    save("replay-manifest.json", dict(python=platform.python_version(), numpy=np.__version__,
-                               code={p.name: sha256(p.read_bytes()).hexdigest()
-                                     for p in Path(__file__).parent.glob("*.py")},
-                               files={p.name: sha256(p.read_bytes()).hexdigest()
-                                      for p in (OUT/name for name in files)}))
+    manifest = dict(python=platform.python_version(), numpy=np.__version__,
+                    code={p.name: sha256(p.read_bytes()).hexdigest()
+                          for p in Path(__file__).parent.glob("*.py")},
+                    files={p.name: sha256(p.read_bytes()).hexdigest()
+                           for p in (OUT/name for name in files)})
+    original = OUT/"replay-manifest.json"
+    if original.exists():
+        require(json.loads(original.read_bytes())["files"] == manifest["files"], "archive mismatch")
+        digest = sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
+        save(f"replay-manifest-{digest}.json", manifest)
+    else:
+        save(original.name, manifest)
 
 
 if __name__ == "__main__":
