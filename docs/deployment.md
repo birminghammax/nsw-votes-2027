@@ -53,7 +53,17 @@ npm run workers:check
 
 The check runs Wrangler in dry-run mode and starts a local emulator with empty credentials. Expect HTTP 401 on all administration paths and HTTP 503 for the overview without its required database. [The server packaging step](../frontend/prepare-worker.mjs) includes the private Next.js preview and middleware manifests and avoids a redundant dynamic cache loader in OpenNext 1.20.3. Keep the package lock, run both commands after upgrades and review this compatibility code when either dependency changes. Do not publish the server bundle as a static asset. Node middleware support in this adapter is experimental.
 
-The check is a dry run. Check the compressed bundle against the [Workers limits](https://developers.cloudflare.com/workers/platform/limits/). If it exceeds the free allowance, stop and reduce the bundle. Keep the Worker name and self-reference aligned. Set the following as server-only Worker settings using the Cloudflare dashboard. Never use NEXT_PUBLIC_ for credentials.
+With `REQUIRE_DATABASE=1`, each public read uses its own PostgreSQL client
+and awaits shutdown before returning. The admin client also awaits shutdown.
+The [Worker socket compatibility step](../frontend/worker-socket.mjs) handles
+a pending read rejected during normal local shutdown by pg-cloudflare 1.4.1.
+Packaging stops if the expected driver version or code changes. On upgrades,
+check whether the workaround can be removed. Run the frontend tests and
+repeat the local Worker tests with staging credentials, including repeated
+overview requests, authenticated admin reads and the full boundaries download.
+Check runtime logs for unhandled rejections even on successful HTTP responses.
+
+The check is a dry run. Check the uncompressed bundle against the [Workers limits](https://developers.cloudflare.com/workers/platform/limits/). If it exceeds the free allowance, stop and reduce the bundle. Keep the Worker name and self-reference aligned. Set the following as server-only Worker settings using the Cloudflare dashboard. Never use NEXT_PUBLIC_ for credentials.
 
 | Setting | Value |
 | --- | --- |

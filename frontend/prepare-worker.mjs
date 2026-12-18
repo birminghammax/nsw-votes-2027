@@ -2,6 +2,7 @@
 // server/preview-props.json. Bundle that private file with the server only.
 // Fail on unexpected adapter changes instead of suppressing manifest errors.
 import { readFile, writeFile } from "node:fs/promises";
+import { prepareSocket } from "./worker-socket.mjs";
 
 const file = ".open-next/server-functions/default/handler.mjs";
 let source = await readFile(file, "utf8");
@@ -46,4 +47,5 @@ source = source.replace(
   /(globalThis\[handlersSetSymbol\]=new Set\(globalThis\[handlersMapSymbol\]\.values\(\)\)),!\w+\)return;/g,
   "$1,true)return;",
 );
-await writeFile(file, source);
+const driver = JSON.parse(await readFile("node_modules/pg-cloudflare/package.json", "utf8"));
+await writeFile(file, prepareSocket(source, driver.version));

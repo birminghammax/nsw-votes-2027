@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { Pool } from "pg";
+import { Client, Pool } from "pg";
 import { PGlite } from "@electric-sql/pglite";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
@@ -7,13 +7,23 @@ import type { Data, Forecast, DrawMatrix, Boundaries } from "./types";
 import * as sql from "./queries.ts";
 
 async function initialise() {
-  if (process.env.DATABASE_URL)
-    return new Pool({
+  if (process.env.DATABASE_URL) {
+    const config = {
       connectionString: process.env.DATABASE_URL,
-      max: 4,
       connectionTimeoutMillis: 5000,
       statement_timeout: 15000,
-    });
+    };
+    // Workers cannot share TCP sockets across requests. Pool.release(true)
+    // starts closing asynchronously, which can outlive the request.
+    if (process.env.REQUIRE_DATABASE === "1") {
+      return async () => {
+        const client = new Client(config);
+        await client.connect();
+        return { query: client.query.bind(client), release: () => client.end() };
+      };
+    }
+    return new Pool({ ...config, max: 4 });
+  }
   if (process.env.PGLITE_SNAPSHOT)
     return new PGlite({
       loadDataDir: new Blob([await readFile(process.env.PGLITE_SNAPSHOT)]),
@@ -32,7 +42,7 @@ export async function closeDatabase() {
   const db = await database;
   database = undefined;
   if (db instanceof PGlite) await db.close();
-  else await db?.end();
+  else if (typeof db !== "function") await db?.end();
 }
 type ReadRows = <T>(query: string, args?: unknown[]) => Promise<T[]>;
 async function read<T>(run: (rows: ReadRows) => Promise<T>) {
@@ -55,7 +65,7 @@ async function read<T>(run: (rows: ReadRows) => Promise<T>) {
   };
   if (db instanceof PGlite)
     return db.transaction((tx) => work((q, a) => tx.query(q, a)));
-  const client = await db.connect();
+  const client = typeof db === "function" ? await db() : await db.connect();
   try {
     await client.query("BEGIN");
     return await work((q, a) => client.query(q, a));
@@ -63,8 +73,7 @@ async function read<T>(run: (rows: ReadRows) => Promise<T>) {
     try {
       await client.query("ROLLBACK");
     } finally {
-      // Workers cannot safely reuse a TCP socket across unrelated requests.
-      client.release(process.env.REQUIRE_DATABASE === "1");
+      await client.release();
     }
   }
 }
