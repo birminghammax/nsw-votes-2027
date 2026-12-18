@@ -34,6 +34,19 @@ def test_attribution_and_scope(name, alias):
         firm.extract(doc("application/json", '{"releases":[{"pollster":"other"}]}'))
 
 
+@pytest.mark.parametrize("name,parser", [
+    ("Essential", "resolve-nsw-v1"),
+    ("Freshwater", "freshwater-nsw-v1"),
+    ("Resolve", "resolve-nsw-v2"),
+    ("Focaldata", "focaldata-nsw-v1"),
+])
+def test_unavailable_reader_cannot_fall_back_to_generic_intake(name, parser):
+    disclosure = doc("application/json", json.dumps(ROW))
+    firm = SCRAPERS[name](name, {"parser": parser})
+    with pytest.raises(LayoutError, match="unsupported parser"):
+        firm.extract(disclosure)
+
+
 def test_mapped_table_and_csv():
     firm = SCRAPERS["Essential"]("Essential", {
         "selector": "#release", "field_map": {"N": "sample_size", "ALP FP": "primary.Labor",

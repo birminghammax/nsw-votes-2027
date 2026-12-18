@@ -141,6 +141,18 @@ a copyright notice. The [publisher](https://redbridgegroup.com.au/) and
 did not establish permission for recurring collection or republication.
 Keep automated intake and publication off pending clarification.
 
+## Additional NSW source reviews
+
+See [Resolve Strategic and Focaldata](resolve-focaldata.md) for the historical
+Resolve PDF reader and [Essential Research and Freshwater Strategy](essential-freshwater.md)
+for disclosure and reuse limits. Keep local copies under `.local-data/`.
+None of these reviews enables collection or publication.
+
+For a manually authorised structured disclosure, leave the primary adapter's
+`parser` unset. Use `leads` for discovery only. A named release parser must
+match the registered firm and supported version. An unknown name raises
+`LayoutError` so it cannot silently select the generic disclosure reader.
+
 ## Poll transcription
 
 Run `& $python -m nsw_votes.ingest poll .local-data/poll.json --source $outlet --reviewer $reviewer` for one authorised UTF-8 JSON object. Use the registered reporting outlet as source and the actual survey firm as pollster. Retain the same pollster-issued wave_id on corrections. Do not generate a new ID per outlet.

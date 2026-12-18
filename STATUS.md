@@ -1,4 +1,27 @@
-# Milestone 6 · 18 December 2026
+# NSW pollster review · 18 December 2026
+
+Two workers reviewed four sources. **One historical reader passed verification.
+No current NSW Assembly poll was added.**
+
+- [Resolve Strategic and Focaldata](docs/resolve-focaldata.md) — The opt-in
+  `resolve-nsw-v1` reader extracted only Resolve's March 2023 column from
+  the public comparison PDF in memory. The historical record remains
+  PROVISIONAL and lacks a publication timestamp. No current Resolve disclosure
+  or public Focaldata NSW Assembly release was identified.
+- [Essential Research and Freshwater Strategy](docs/essential-freshwater.md) —
+  Essential's access challenge and incomplete NSW evidence prevented verification.
+  Freshwater's historical results are public but reuse is RESTRICTED.
+  Neither source was enabled. YouGov and Roy Morgan remain skipped pending permission.
+
+The full `.venv\Scripts\python -m pytest engine -q` run passed all 158 tests.
+An additional synthetic Resolve replay in disposable PGlite retained one revision
+and quarantined conflicting sample sizes. Dependency checks passed. Unsupported
+parser names now raise a layout error before generic intake.
+
+Raw local data remains excluded from Git. GitHub reported the pipeline workflow
+manually disabled. No Neon writes, deployment, billing changes or paid services.
+
+## Milestone 6 archive · 18 December 2026
 
 **Deployment package ready for staging. Production sign-off remains open.** Both workers finished. The [exact 25-point acceptance checklist](docs/acceptance-testing.md) records 24 local passes and one external blocker. Item 24 requires an independently scheduled hosted run with the development computer off. No remote migration, deployment, live publication, email, paid service or billing change occurred.
 

@@ -45,11 +45,17 @@ def _selected(element, selectors):
 
 class Firm(Scraper):
     aliases = ()
+    generic_parsers = (None, "leads")
 
     def extract(self, document: Document):
+        # A missing or mismatched NSW reader must never fall through to
+        # generic structured intake, even for a valid-looking disclosure.
+        parser = self.config.get("parser")
+        if parser not in self.generic_parsers:
+            raise LayoutError("unsupported parser for this pollster")
         mime = document.media_type
         text = document.text.removeprefix("\ufeff")
-        if self.config.get("parser") == "leads" or mime in {
+        if parser == "leads" or mime in {
             "application/rss+xml", "application/atom+xml", "application/feed+json",
             "application/xml", "text/xml"
         }:
@@ -153,6 +159,8 @@ class Firm(Scraper):
 
 
 class Syndicated(Firm):
+    generic_parsers = (*Firm.generic_parsers, "syndicated")
+
     def _pollster(self, result):
         attribution = result["pollster"].casefold()
         for name, adapter in SCRAPERS.items():
@@ -195,6 +203,12 @@ class DemosAU(Firm):
 
 class Resolve(Firm):
     aliases = ("Resolve Strategic",)
+
+    def extract(self, document):
+        if self.config.get("parser") == "resolve-nsw-v1":
+            from .resolve import read_snapshot
+            return [read_snapshot(document)]
+        return super().extract(document)
 
 
 class Freshwater(Firm):
