@@ -82,7 +82,8 @@ class Archive:
             raise ValueError("live aggregate mismatch")
         if not pages:
             return
-        for path in ("/", "/scenarios", "/sources", "/methodology", "/history", "/polls"):
+        for path in ("/", "/scenarios", "/sources", "/methodology", "/history", "/polls",
+                     "/database", "/distribution", "/scorecard"):
             html = get(path).text
             if ('data-forecast="' + release["hash"] + '"' not in html or
                     "Work in progress." not in html or

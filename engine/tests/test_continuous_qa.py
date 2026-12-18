@@ -272,7 +272,8 @@ def test_private_storage_is_authenticated_and_revision_bound():
 
 
 @pytest.mark.parametrize("problem", [None, "metadata", "digest", "date", "missing-disclaimer",
-                                     "/scenarios", "/sources", "/methodology", "/history", "/polls"])
+                                     "/scenarios", "/sources", "/methodology", "/history", "/polls",
+                                     "/distribution", "/database", "/scorecard"])
 def test_live_readback_rejects_mixed_publication(problem):
     study = {"version": "fixture-v1"}
     release = dict(hash=fingerprint(study), version=study["version"], checked=START.isoformat())
@@ -300,3 +301,31 @@ def test_live_readback_rejects_mixed_publication(problem):
                 archive.verify(release)
         else:
             archive.verify(release)
+
+
+def test_one_partial_retry_does_not_redate_the_forecast():
+    db = InMemory()
+    def partial(state, when):
+        return read_fixtures(ledger(poll()), state=state, feed=None, now=when)
+
+    run(db, None, clock=lambda: START, scan=partial, solve=fast_model)
+    first = db.current()
+    assert first["partial"]
+    run(db, None, clock=lambda: START + timedelta(minutes=37), scan=partial, solve=unexpected)
+    assert db.current()["checked"] != first["checked"]
+    assert db.current()["updated"] == first["updated"]
+    run(db, None, clock=lambda: START + timedelta(days=1), scan=unexpected, solve=unexpected)
+    assert len(db.updates) == 2
+
+
+def test_replay_allows_only_rounding_in_continuous_fields():
+    from continuous.replay import compare
+    left = dict(schema=1, seed=4713, draws=50000, cutoff="2026-12-19", geometry="g",
+                blocs=[], districts=[], matrices=[dict(seats=[93])], pairs=[[1]],
+                settings={"example":dict(matrix=0, primary=[.1, .9], recipient=None)})
+    right = deepcopy(left)
+    right["settings"]["example"]["primary"][1] -= 1e-15
+    assert compare(left, right) < 1e-12
+    right["pairs"][0][0] += 1
+    with pytest.raises(ValueError, match="pairs"):
+        compare(left, right)

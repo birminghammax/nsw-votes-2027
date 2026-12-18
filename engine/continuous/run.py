@@ -1,5 +1,5 @@
 """Recover unfinished work, checkpoint collection, then release only verified data."""
-from datetime import datetime
+from datetime import datetime, timedelta
 from hashlib import sha256
 import os
 
@@ -32,6 +32,7 @@ def confirm(archive, old, release, expected_hash):
 
 def finish(archive, state, release):
     work = state["waiting"]
+    state["retry_partial"] = bool(release["partial"] and not work.get("retry"))
     if "receipt" in work:
         state.setdefault("receipts", {})[release["hash"]] = dict(
             checked=release["checked"], updated=release["updated"], **work)
@@ -103,7 +104,9 @@ def run(archive, inputs, *, manual=False, scan=collect, solve=forecast,
         old = archive.current()
         manual = False
     require(old["hash"] == state["published"], "unexpected live release")
-    if not manual and (not due or (state["slot"] and state["slot"] >= slot)):
+    retry = bool(state.get("retry_partial") and state["slot"] == slot
+                 and now - datetime.fromisoformat(old["checked"]) >= timedelta(minutes=15))
+    if not manual and not retry and (not due or (state["slot"] and state["slot"] >= slot)):
         archive.verify_retry(old)
         print("Live health check passed. No collection due.", old["version"])
         return
@@ -119,7 +122,7 @@ def run(archive, inputs, *, manual=False, scan=collect, solve=forecast,
     state["dirty"] = polls["changed"] and not polls["successful"]
     state["waiting"] = None
     if polls["successful"]:
-        state["waiting"] = {"slot": slot}
+        state["waiting"] = {"slot": slot, "retry": retry}
     # Checkpoint separately. Neither a forecasting failure nor a deployment
     # failure can lose a correction or count it twice on the next invocation.
     archive.save(state)

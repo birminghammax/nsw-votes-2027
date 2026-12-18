@@ -7,6 +7,7 @@ from datetime import datetime
 
 from auto_model import _inputs
 from .calendar import SYDNEY, CLOSE
+from .replay import replay
 from .run import run
 from .transport import Archive
 
@@ -18,6 +19,9 @@ def main():
         bundle.write_bytes(b64decode(os.environ.pop("PATH_A_INPUTS"), validate=True))
         _inputs(bundle)
         manual = os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch"
+        if manual and os.getenv("VERIFY_ONLY") == "true":
+            replay(archive, bundle)
+            return
         run(archive, bundle, manual=manual)
         now = datetime.now(SYDNEY)
         if now < CLOSE and os.getenv("GITHUB_OUTPUT"):

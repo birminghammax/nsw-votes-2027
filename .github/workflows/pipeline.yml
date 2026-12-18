@@ -1,6 +1,11 @@
 name: NSW Votes 2027 Path A
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      verify_only:
+        description: Replay the current release without collecting or publishing
+        type: boolean
+        default: false
   schedule:
     # Sydney civil time. The calendar in Python also checks the year, closed
     # polls, the last successful slot and late or dropped workflow events.
@@ -52,6 +57,7 @@ jobs:
           OPENBLAS_NUM_THREADS: '1'
           OMP_NUM_THREADS: '1'
           SCHEDULE: ${{ github.event.schedule }}
+          VERIFY_ONLY: ${{ inputs.verify_only }}
           PATH_A_INPUTS: ${{ secrets.PATH_A_INPUTS }}
           PATH_A_KEY: ${{ secrets.PATH_A_KEY }}
 
