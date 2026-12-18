@@ -121,8 +121,13 @@ def simulate(data, kind="ELECTION_DAY", cfg=None):
         raise ValueError("expected 93 districts and major blocs")
     prior = shares([data["prior"][g] for g in groups])
     simple = kind == "SIMPLE_AVERAGE"
-    baseline = simple or kind == "UNIFORM_SWING"
     avg = polling_average(data["polls"], groups, cutoff, cfg, simple=simple)
+    return _draws(data, kind, cfg, days, districts, groups, prior, avg)
+
+
+def _draws(data, kind, cfg, days, districts, groups, prior, avg):
+    """Shared candidate simulation after input checks and poll aggregation."""
+    baseline = kind in ("SIMPLE_AVERAGE", "UNIFORM_SWING")
     drift = 0 if kind == "NOWCAST" else cfg.drift_sd_30d*np.sqrt(days/30)
     rng = np.random.default_rng(cfg.seed)
     shape = (cfg.draws, len(groups))

@@ -1,328 +1,330 @@
-# NSW Assembly historical validation
+# NSW Assembly candidate-level OPV backtest
 
-**Fixed-pair benchmark.** The district model identified the winning bloc in 327 of 372 districts (87.9%). Uniform swing matched that total and simple averaging got 329 right. District variation lowered the Brier score in each election. Its 95% intervals covered only 9 of 12 bloc totals. New challengers cannot enter a fixed pair, so some winners receive zero probability.
+**326 of 372 winners correct (87.6%).** Uniform swing and equal weighting each called 323 correctly. Each method used 50,000 draws per election. The model was overconfident. Its 95% intervals contained only 15 of 22 observed bloc totals. In 2023 the model understated independent wins by 8.85 seats and overstated Coalition wins by 7.63 seats.
 
-| Election | Primary MAE (pp) | RMSE (pp) | Correct / 93 | Brier | Mean seat error (Labor / Coalition / rest) |
-|---|---:|---:|---:|---:|---|
-| 2011 | 1.85 | 2.04 | 80 | 0.225 | +0.72 / -2.75 / +2.03 |
-| 2015 | 1.40 | 1.54 | 82 | 0.171 | +1.55 / +0.02 / -1.57 |
-| 2019 | 1.26 | 1.49 | 84 | 0.162 | +2.84 / +1.16 / -4.01 |
-| 2023 | 1.16 | 1.44 | 81 | 0.186 | -0.05 / +2.94 / -2.89 |
+| Year | Correct | MAE (pp) | RMSE (pp) | Brier | Labor seat error | Coalition seat error |
+|---|---:|---:|---:|---:|---:|---:|
+| 2011 | 83/93 | 4.57 | 7.07 | 0.168 | -2.09 | +3.21 |
+| 2015 | 82/93 | 3.87 | 5.77 | 0.219 | +0.63 | +3.29 |
+| 2019 | 84/93 | 3.43 | 5.76 | 0.146 | +2.35 | +2.16 |
+| 2023 | 77/93 | 4.57 | 7.29 | 0.303 | +1.04 | +7.63 |
 
-The candidate-level OPV model remains unscored. Dated candidate, transfer and local evidence snapshots were unavailable. These are retrospective reconstructions using dated pre-election evidence, without contemporaneously sealed files or independent proof of every historical page revision. The small selected sample cannot establish calibration. See [evidence and replay](pendulum-review.md).
+[Evidence, assumptions and replay](opv-review.md) explain the retrospective reconstruction. Ballot identities come from restricted columns of later NSWEC records. Outcomes, vote counts and target transfers are excluded from prediction. Original contemporaneous snapshots are unavailable. Poll weighting uses dated reports and the final-pair composition can change in each draw. The [earlier fixed-pair benchmark](fixed-pair-results.md) measured bloc winners and statewide primary errors, so its scores have different denominators.
 
-Each method uses 50,000 draws per election. District adds independent margin variation to a common statewide swing. Uniform removes district noise. Simple also gives polls equal weight. MAE and RMSE use statewide primary percentages for Labor including Country Labor, Coalition, Greens and the residual. The multiclass Brier score sums squared probability errors across three blocs and averages over seats. Accuracy uses the highest probability bloc. Actual seats and signed errors (mean minus actual) follow Labor, Coalition, rest. Coverage counts blocs out of three inside central 80% and 95% intervals. Calibration rows give decile starting at zero, count, mean probability and observed frequency across district-bloc pairs.
+MAE and RMSE are candidate primary errors in percentage points. Seat errors are expected minus actual seats. Accuracy counts individual candidate wins. Brier is the mean over seats of summed squared candidate probability errors. Coverage is the proportion of bloc totals inside the indicated central intervals. Calibration rows contain decile starting at zero, candidate count, mean predicted chance and observed frequency.
 
 ## 2011
 
-Evidence through 2011-03-25 Sydney time. Fixed-pair benchmark, 93 districts.
+Evidence through 2011-03-25 Sydney time. Reconstructed Assembly ballot with 498 candidates across 93 districts.
 
-### district
+### ELECTION_DAY
 
 ```json
 {
-  "mae": 1.85078,
-  "rmse": 2.03928,
-  "correct": 80,
-  "brier": 0.22497,
-  "errors": [0.71744, -2.75172, 2.03428],
-  "actual": [20.0, 69.0, 4.0],
-  "coverage": [2, 3],
-  "accuracy": 0.86022,
+  "accuracy": 0.892473,
+  "brier": 0.167698,
   "calibration": [
-    [0, 171, 0.0033, 0.04678],
-    [1, 4, 0.14113, 0.25],
-    [2, 4, 0.24474, 0.25],
-    [3, 5, 0.32863, 0.6],
-    [4, 2, 0.4616, 0.0],
-    [5, 2, 0.5384, 1.0],
-    [6, 5, 0.67137, 0.2],
-    [7, 4, 0.75526, 0.5],
-    [8, 4, 0.85886, 0.75],
-    [9, 78, 0.99277, 0.92308]
-  ]
+    [0, 389, 0.001544, 0.007712],
+    [1, 3, 0.150927, 0.333333],
+    [2, 5, 0.221316, 0.8],
+    [3, 5, 0.360928, 0.2],
+    [4, 5, 0.464204, 0.4],
+    [5, 2, 0.52872, 0.5],
+    [6, 4, 0.648085, 0.75],
+    [7, 4, 0.77324, 0.25],
+    [8, 3, 0.848533, 0.666667],
+    [9, 78, 0.992643, 0.961538]
+  ],
+  "coverage80": 0.8,
+  "coverage95": 0.8,
+  "mae": 4.571695,
+  "rmse": 7.073462,
+  "seats": {"Coalition": 3.21428, "Greens": 0.0891, "Independents": -2.10132, "Labor": -2.09168, "Others": 0.88962}
 }
 ```
 
-### uniform
+### UNIFORM_SWING
 
 ```json
 {
-  "mae": 1.85078,
-  "rmse": 2.03928,
-  "correct": 80,
-  "brier": 0.26519,
-  "errors": [-0.1419, -1.8581, 2.0],
-  "actual": [20.0, 69.0, 4.0],
-  "coverage": [2, 2],
-  "accuracy": 0.86022,
+  "accuracy": 0.88172,
+  "brier": 0.214052,
   "calibration": [
-    [0, 182, 0.00072, 0.05495],
-    [1, 3, 0.14258, 1.0],
-    [3, 1, 0.3706, 0.0],
-    [6, 1, 0.6294, 1.0],
-    [8, 3, 0.85742, 0.0],
-    [9, 89, 0.99853, 0.88764]
-  ]
+    [0, 399, 0.001139, 0.022556],
+    [1, 2, 0.18677, 0.5],
+    [2, 1, 0.29494, 0.0],
+    [3, 1, 0.31046, 0.0],
+    [4, 2, 0.4552, 0.5],
+    [5, 2, 0.5448, 0.5],
+    [6, 1, 0.68954, 1.0],
+    [7, 1, 0.70506, 1.0],
+    [8, 2, 0.81323, 0.5],
+    [9, 87, 0.994775, 0.896552]
+  ],
+  "coverage80": 0.6,
+  "coverage95": 0.6,
+  "mae": 4.648923,
+  "rmse": 7.164309,
+  "seats": {"Coalition": 4.25588, "Greens": 0.04434, "Independents": -2.07614, "Labor": -3.22402, "Others": 0.99994}
 }
 ```
 
-### simple
+### SIMPLE_AVERAGE
 
 ```json
 {
-  "mae": 1.85078,
-  "rmse": 2.03928,
-  "correct": 80,
-  "brier": 0.26519,
-  "errors": [-0.1419, -1.8581, 2.0],
-  "actual": [20.0, 69.0, 4.0],
-  "coverage": [2, 2],
-  "accuracy": 0.86022,
+  "accuracy": 0.88172,
+  "brier": 0.214052,
   "calibration": [
-    [0, 182, 0.00072, 0.05495],
-    [1, 3, 0.14258, 1.0],
-    [3, 1, 0.3706, 0.0],
-    [6, 1, 0.6294, 1.0],
-    [8, 3, 0.85742, 0.0],
-    [9, 89, 0.99853, 0.88764]
-  ]
+    [0, 399, 0.001139, 0.022556],
+    [1, 2, 0.18677, 0.5],
+    [2, 1, 0.29494, 0.0],
+    [3, 1, 0.31046, 0.0],
+    [4, 2, 0.4552, 0.5],
+    [5, 2, 0.5448, 0.5],
+    [6, 1, 0.68954, 1.0],
+    [7, 1, 0.70506, 1.0],
+    [8, 2, 0.81323, 0.5],
+    [9, 87, 0.994775, 0.896552]
+  ],
+  "coverage80": 0.6,
+  "coverage95": 0.6,
+  "mae": 4.648923,
+  "rmse": 7.164309,
+  "seats": {"Coalition": 4.25588, "Greens": 0.04434, "Independents": -2.07614, "Labor": -3.22402, "Others": 0.99994}
 }
 ```
 
 ## 2015
 
-Evidence through 2015-03-27 Sydney time. Fixed-pair benchmark, 93 districts.
+Evidence through 2015-03-27 Sydney time. Reconstructed Assembly ballot with 540 candidates across 93 districts.
 
-### district
+### ELECTION_DAY
 
 ```json
 {
-  "mae": 1.40115,
-  "rmse": 1.54025,
-  "correct": 82,
-  "brier": 0.17136,
-  "errors": [1.54758, 0.01968, -1.56726],
-  "actual": [34.0, 54.0, 5.0],
-  "coverage": [2, 2],
   "accuracy": 0.88172,
+  "brier": 0.219441,
   "calibration": [
-    [0, 174, 0.00306, 0.02874],
-    [1, 6, 0.15509, 0.33333],
-    [2, 1, 0.29206, 0.0],
-    [3, 1, 0.37614, 1.0],
-    [4, 4, 0.45238, 0.75],
-    [5, 4, 0.54761, 0.25],
-    [6, 1, 0.62386, 0.0],
-    [7, 1, 0.70794, 1.0],
-    [8, 6, 0.84491, 0.66667],
-    [9, 81, 0.99343, 0.93827]
-  ]
+    [0, 436, 0.000921, 0.020642],
+    [1, 2, 0.12541, 0.0],
+    [2, 2, 0.24909, 0.5],
+    [3, 6, 0.3514, 0.0],
+    [4, 1, 0.47468, 1.0],
+    [5, 1, 0.52532, 0.0],
+    [6, 6, 0.648597, 0.833333],
+    [7, 2, 0.75091, 0.5],
+    [8, 2, 0.87459, 1.0],
+    [9, 82, 0.995104, 0.902439]
+  ],
+  "coverage80": 0.6,
+  "coverage95": 0.6,
+  "mae": 3.872632,
+  "rmse": 5.765044,
+  "seats": {"Coalition": 3.28806, "Greens": -1.92134, "Independents": -2.0, "Labor": 0.63326, "Others": 2e-05}
 }
 ```
 
-### uniform
+### UNIFORM_SWING
 
 ```json
 {
-  "mae": 1.40115,
-  "rmse": 1.54025,
-  "correct": 82,
-  "brier": 0.18618,
-  "errors": [1.66604, -0.66604, -1.0],
-  "actual": [34.0, 54.0, 5.0],
-  "coverage": [2, 2],
   "accuracy": 0.88172,
+  "brier": 0.22012,
   "calibration": [
-    [0, 181, 0.00038, 0.03867],
-    [1, 1, 0.10464, 0.0],
-    [2, 1, 0.23372, 1.0],
-    [3, 2, 0.34714, 1.0],
-    [4, 1, 0.4942, 1.0],
-    [5, 1, 0.5058, 0.0],
-    [6, 2, 0.65286, 0.0],
-    [7, 1, 0.76628, 0.0],
-    [8, 1, 0.89536, 1.0],
-    [9, 88, 0.99921, 0.92045]
-  ]
+    [0, 440, 0.000447, 0.022727],
+    [1, 3, 0.16644, 0.0],
+    [2, 2, 0.23885, 0.0],
+    [3, 1, 0.30652, 0.0],
+    [4, 1, 0.48722, 1.0],
+    [5, 1, 0.51278, 0.0],
+    [6, 1, 0.69348, 1.0],
+    [7, 2, 0.76115, 1.0],
+    [8, 3, 0.83356, 0.666667],
+    [9, 86, 0.997713, 0.895349]
+  ],
+  "coverage80": 0.6,
+  "coverage95": 0.6,
+  "mae": 3.901415,
+  "rmse": 5.805125,
+  "seats": {"Coalition": 3.34424, "Greens": -1.7785, "Independents": -2.0, "Labor": 0.43426, "Others": 0.0}
 }
 ```
 
-### simple
+### SIMPLE_AVERAGE
 
 ```json
 {
-  "mae": 1.41559,
-  "rmse": 1.55149,
-  "correct": 83,
-  "brier": 0.18655,
-  "errors": [1.6998, -0.6998, -1.0],
-  "actual": [34.0, 54.0, 5.0],
-  "coverage": [2, 2],
-  "accuracy": 0.89247,
+  "accuracy": 0.88172,
+  "brier": 0.220022,
   "calibration": [
-    [0, 181, 0.00039, 0.03867],
-    [1, 1, 0.10786, 0.0],
-    [2, 1, 0.22792, 1.0],
-    [3, 2, 0.34028, 1.0],
-    [4, 1, 0.49844, 0.0],
-    [5, 1, 0.50156, 1.0],
-    [6, 2, 0.65972, 0.0],
-    [7, 1, 0.77208, 0.0],
-    [8, 1, 0.89214, 1.0],
-    [9, 88, 0.99921, 0.92045]
-  ]
+    [0, 440, 0.000448, 0.022727],
+    [1, 3, 0.166167, 0.0],
+    [2, 2, 0.23601, 0.0],
+    [3, 1, 0.30336, 0.0],
+    [4, 1, 0.4909, 1.0],
+    [5, 1, 0.5091, 0.0],
+    [6, 1, 0.69664, 1.0],
+    [7, 2, 0.76399, 1.0],
+    [8, 3, 0.833833, 0.666667],
+    [9, 86, 0.997707, 0.895349]
+  ],
+  "coverage80": 0.6,
+  "coverage95": 0.6,
+  "mae": 3.901132,
+  "rmse": 5.806581,
+  "seats": {"Coalition": 3.3599, "Greens": -1.77204, "Independents": -2.0, "Labor": 0.41214, "Others": 0.0}
 }
 ```
 
 ## 2019
 
-Evidence through 2019-03-22 Sydney time. Fixed-pair benchmark, 93 districts.
+Evidence through 2019-03-22 Sydney time. Reconstructed Assembly ballot with 568 candidates across 93 districts.
 
-### district
+### ELECTION_DAY
 
 ```json
 {
-  "mae": 1.25735,
-  "rmse": 1.49437,
-  "correct": 84,
-  "brier": 0.16201,
-  "errors": [2.84388, 1.16474, -4.00862],
-  "actual": [36.0, 48.0, 9.0],
-  "coverage": [2, 2],
-  "accuracy": 0.90323,
+  "accuracy": 0.903226,
+  "brier": 0.146366,
   "calibration": [
-    [0, 175, 0.00354, 0.03429],
-    [1, 6, 0.1498, 0.0],
-    [2, 3, 0.24817, 0.66667],
-    [3, 2, 0.34499, 0.5],
-    [6, 2, 0.65501, 0.5],
-    [7, 3, 0.75183, 0.33333],
-    [8, 6, 0.8502, 0.83333],
-    [9, 82, 0.99244, 0.93902]
-  ]
+    [0, 461, 0.000574, 0.010846],
+    [1, 8, 0.12742, 0.0],
+    [3, 2, 0.34534, 1.0],
+    [4, 5, 0.457132, 0.6],
+    [5, 4, 0.530565, 0.25],
+    [6, 1, 0.61984, 0.0],
+    [8, 6, 0.877023, 1.0],
+    [9, 81, 0.996734, 0.938272]
+  ],
+  "coverage80": 0.666667,
+  "coverage95": 0.666667,
+  "mae": 3.434498,
+  "rmse": 5.763947,
+  "seats": {"Coalition": 2.15984, "Greens": -0.50502, "Independents": -1.00008, "Labor": 2.3452, "One Nation": 0.0, "Others": -2.99994}
 }
 ```
 
-### uniform
+### UNIFORM_SWING
 
 ```json
 {
-  "mae": 1.25735,
-  "rmse": 1.49437,
-  "correct": 84,
-  "brier": 0.1802,
-  "errors": [2.6009, 1.3991, -4.0],
-  "actual": [36.0, 48.0, 9.0],
-  "coverage": [0, 2],
-  "accuracy": 0.90323,
+  "accuracy": 0.892473,
+  "brier": 0.153507,
   "calibration": [
-    [0, 184, 0.00133, 0.04348],
-    [1, 1, 0.15184, 0.0],
-    [2, 1, 0.2093, 1.0],
-    [7, 1, 0.7907, 0.0],
-    [8, 1, 0.84816, 1.0],
-    [9, 91, 0.99731, 0.91209]
-  ]
+    [0, 469, 0.000532, 0.010661],
+    [2, 1, 0.252, 1.0],
+    [3, 1, 0.31126, 1.0],
+    [4, 4, 0.442805, 0.75],
+    [5, 4, 0.551145, 0.25],
+    [6, 1, 0.60166, 0.0],
+    [7, 1, 0.748, 0.0],
+    [9, 87, 0.99841, 0.942529]
+  ],
+  "coverage80": 0.666667,
+  "coverage95": 0.666667,
+  "mae": 3.450478,
+  "rmse": 5.806157,
+  "seats": {"Coalition": 2.2515, "Greens": -0.39876, "Independents": -1.0, "Labor": 2.14726, "One Nation": 0.0, "Others": -3.0}
 }
 ```
 
-### simple
+### SIMPLE_AVERAGE
 
 ```json
 {
-  "mae": 1.28835,
-  "rmse": 1.59013,
-  "correct": 84,
-  "brier": 0.18234,
-  "errors": [2.71792, 1.28208, -4.0],
-  "actual": [36.0, 48.0, 9.0],
-  "coverage": [0, 2],
-  "accuracy": 0.90323,
+  "accuracy": 0.892473,
+  "brier": 0.155194,
   "calibration": [
-    [0, 184, 0.00135, 0.04348],
-    [1, 2, 0.15265, 0.5],
-    [8, 2, 0.84735, 0.5],
-    [9, 91, 0.99728, 0.91209]
-  ]
+    [0, 469, 0.000614, 0.010661],
+    [2, 1, 0.21288, 1.0],
+    [3, 2, 0.36593, 1.0],
+    [4, 3, 0.450353, 0.666667],
+    [5, 4, 0.546, 0.25],
+    [6, 1, 0.61802, 0.0],
+    [7, 1, 0.78712, 0.0],
+    [9, 87, 0.998011, 0.942529]
+  ],
+  "coverage80": 0.666667,
+  "coverage95": 0.666667,
+  "mae": 3.485899,
+  "rmse": 5.827839,
+  "seats": {"Coalition": 1.97076, "Greens": -0.39582, "Independents": -1.0, "Labor": 2.42506, "One Nation": 0.0, "Others": -3.0}
 }
 ```
 
 ## 2023
 
-Evidence through 2023-03-24 Sydney time. Fixed-pair benchmark, 93 districts.
+Evidence through 2023-03-24 Sydney time. Reconstructed Assembly ballot with 562 candidates across 93 districts.
 
-### district
+### ELECTION_DAY
 
 ```json
 {
-  "mae": 1.15929,
-  "rmse": 1.44396,
-  "correct": 81,
-  "brier": 0.18635,
-  "errors": [-0.04612, 2.93764, -2.89152],
-  "actual": [45.0, 36.0, 12.0],
-  "coverage": [2, 2],
-  "accuracy": 0.87097,
+  "accuracy": 0.827957,
+  "brier": 0.302535,
   "calibration": [
-    [0, 176, 0.00296, 0.03409],
-    [1, 2, 0.14531, 0.5],
-    [2, 3, 0.24361, 0.33333],
-    [4, 5, 0.42321, 0.8],
-    [5, 5, 0.57679, 0.2],
-    [7, 3, 0.75639, 0.66667],
-    [8, 2, 0.85469, 0.5],
-    [9, 83, 0.99372, 0.92771]
-  ]
+    [0, 456, 0.001189, 0.026316],
+    [1, 7, 0.150803, 0.428571],
+    [2, 1, 0.20726, 0.0],
+    [3, 4, 0.342055, 0.25],
+    [4, 3, 0.4545, 0.333333],
+    [6, 3, 0.645927, 0.333333],
+    [7, 1, 0.79274, 1.0],
+    [8, 5, 0.844088, 0.2],
+    [9, 82, 0.994051, 0.890244]
+  ],
+  "coverage80": 0.666667,
+  "coverage95": 0.666667,
+  "mae": 4.567363,
+  "rmse": 7.287069,
+  "seats": {"Coalition": 7.63112, "Greens": 0.03212, "Independents": -8.85422, "Labor": 1.03546, "One Nation": 0.0, "Others": 0.15552}
 }
 ```
 
-### uniform
+### UNIFORM_SWING
 
 ```json
 {
-  "mae": 1.15929,
-  "rmse": 1.44396,
-  "correct": 81,
-  "brier": 0.20902,
-  "errors": [-0.69254, 3.69254, -3.0],
-  "actual": [45.0, 36.0, 12.0],
-  "coverage": [1, 2],
-  "accuracy": 0.87097,
+  "accuracy": 0.817204,
+  "brier": 0.343557,
   "calibration": [
-    [0, 181, 0.0009, 0.0442],
-    [2, 1, 0.28634, 1.0],
-    [3, 3, 0.31215, 0.66667],
-    [4, 1, 0.42906, 1.0],
-    [5, 1, 0.57094, 0.0],
-    [6, 3, 0.68785, 0.33333],
-    [7, 1, 0.71366, 0.0],
-    [9, 88, 0.99816, 0.90909]
-  ]
+    [0, 464, 0.000526, 0.032328],
+    [1, 2, 0.12038, 1.0],
+    [2, 1, 0.27344, 0.0],
+    [3, 2, 0.36473, 0.0],
+    [5, 1, 0.50422, 0.0],
+    [6, 1, 0.66258, 0.0],
+    [7, 1, 0.72656, 1.0],
+    [8, 1, 0.86298, 0.0],
+    [9, 89, 0.997258, 0.842697]
+  ],
+  "coverage80": 0.666667,
+  "coverage95": 0.666667,
+  "mae": 4.576714,
+  "rmse": 7.300243,
+  "seats": {"Coalition": 8.35828, "Greens": 0.00012, "Independents": -8.89626, "Labor": 0.53786, "One Nation": 0.0, "Others": 0.0}
 }
 ```
 
-### simple
+### SIMPLE_AVERAGE
 
 ```json
 {
-  "mae": 1.23221,
-  "rmse": 1.55863,
-  "correct": 82,
-  "brier": 0.20887,
-  "errors": [-1.29598, 4.29598, -3.0],
-  "actual": [45.0, 36.0, 12.0],
-  "coverage": [1, 2],
-  "accuracy": 0.88172,
+  "accuracy": 0.817204,
+  "brier": 0.342116,
   "calibration": [
-    [0, 181, 0.00063, 0.0442],
-    [1, 1, 0.19308, 1.0],
-    [2, 2, 0.2173, 0.5],
-    [4, 2, 0.43559, 0.5],
-    [5, 2, 0.56441, 0.5],
-    [7, 2, 0.7827, 0.5],
-    [8, 1, 0.80692, 0.0],
-    [9, 88, 0.99871, 0.90909]
-  ]
+    [0, 464, 0.000346, 0.032328],
+    [1, 3, 0.164873, 0.666667],
+    [4, 3, 0.44252, 0.0],
+    [5, 1, 0.56856, 0.0],
+    [8, 2, 0.80463, 0.5],
+    [9, 89, 0.998196, 0.842697]
+  ],
+  "coverage80": 0.666667,
+  "coverage95": 0.666667,
+  "mae": 4.57787,
+  "rmse": 7.310264,
+  "seats": {"Coalition": 8.76134, "Greens": 6e-05, "Independents": -8.89612, "Labor": 0.13472, "One Nation": 0.0, "Others": 0.0}
 }
 ```

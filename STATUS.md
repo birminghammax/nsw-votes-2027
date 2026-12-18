@@ -1,3 +1,11 @@
+# Candidate OPV replay | 18 December 2026
+
+[Scores](docs/backtest-results.md) and [source audit](docs/opv-review.md) cover 2,168 reconstructed ballot records and 1,189 checked NSWEC exclusions. Earlier counts only informed later elections. The 2011 fold used 2007 Parliamentary data. Penrith 2011 and 19 conflicting distributions are excluded from transfer training. The historical fields are identity-only reconstructions from official records, without contemporaneously sealed snapshots.
+
+The candidate model called 326/372 winners correctly. Its 95% intervals covered only 15/22 bloc totals. Report-date weights replace unavailable sample and fieldwork metadata. The 50,000-draw private forecast allows changing finalists, assumes One Nation contests all 93 districts and otherwise holds 2023 party fields. See .local-data/opv-review/forecast2027.json and districts2027.csv. Neither is approved for publication.
+
+Verified exact replay, count conservation, all 93 winner matrices against the saved draw archive, 181 engine tests and Git exclusion. No hosted jobs, billing changes, deployment, remote database operations or paid requests.
+
 # Local NSW polling review and historical benchmark | 18 December 2026
 
 [Results](docs/backtest-results.md) and [evidence and replay](docs/pendulum-review.md) cover eight campaign observations and eight post-election waves. Wikimedia REST was excluded by robots and the public article triggered the challenge detector. Dated public reports supplied the private cohort. Coverage is selective and includes secondary sources. No automated reader or production review state changed.
