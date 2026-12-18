@@ -54,10 +54,15 @@ def audit():
         if file.get("encoding") != "base64":
             raise ValueError("unsupported receipt encoding")
         prior = json.loads(b64decode(file["content"]))
-        if all(k in prior and type(prior[k]) is type(v) and prior[k] == v
-               for k, v in record.items()):
-            print("Already recorded production digest", digest, "on", BRANCH, parent)
-            return
+        if type(prior.get("run")) is int and all(
+                k in prior and type(prior[k]) is type(v) and prior[k] == v
+                for k, v in record.items()):
+            # A job can have saved a receipt even though another job in that
+            # run failed. Let a later successful verification repair that link.
+            previous = api("actions/runs/" + str(prior["run"]))
+            if previous["conclusion"] == "success" and previous["head_sha"] == prior.get("commit"):
+                print("Already recorded production digest", digest, "on", BRANCH, parent)
+                return
     record["run"] = int(os.environ["GITHUB_RUN_ID"])
     record["commit"] = os.environ["GITHUB_SHA"]
     tree = api("git/trees", dict(tree=[dict(path="verified.json", type="blob", mode="100644",

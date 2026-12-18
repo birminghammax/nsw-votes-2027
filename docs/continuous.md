@@ -39,6 +39,20 @@ The independent [Cloudflare health endpoint](https://nsw-votes-releases.maxfbirm
 
 After each successful production run, the runner reads the monitor independently. If the alarm is delayed, the runner sends a single signed request to `/monitor` with the current revision and verifies the heartbeat. Persistent errors fail the check while preserving the confirmed forecast. Alarm recovery never changes survey dates. Replaying a release performs no repairs or writes.
 
+### Primary scheduler checks
+
+The workflow name includes the trigger and the cron expression for each scheduled event. On Saturday 19 December, the 04:37 Sydney health check had not appeared in GitHub’s event history by 06:32 AEDT. The workflow was active on the default branch. Two temporary cron entries test delivery at 06:11, 06:23 and 06:41 Sydney via UTC and 06:17, 06:29 and 06:47 via Australia/Sydney. Neither path had produced a recorded event at that inspection. No survey is due at those times. Remove both commissioning entries and restore the all-Sydney test once delivery has been checked. Keep all eight regular schedules.
+
+### First Monday watch
+
+The [hosted watcher](https://github.com/birminghammax/nsw-votes-2027/actions/runs/50368727786) is a one-time check of the 21 December 2026 collection. Its GitHub environment wait expires at 03:58:15 AEDT. The existing [collection timer](https://github.com/birminghammax/nsw-votes-2027/actions/runs/50347190767) expires at 04:00:24. The two jobs have independent timers and both depend on GitHub Actions. Queue time is additional. No local process is required for either job.
+
+The [readiness run](https://github.com/birminghammax/nsw-votes-2027/actions/runs/50368631820) tested the read-only checks against the existing release. The [Monday verification](../engine/continuous/first_publication.py) additionally requires a confirmed check during the new slot, complete source access and a next slot of 28 December at 04:00. It compares the confirmed service response to the website, snapshot hash, 72 settings, 93 districts, draw count, homepage, Scenario Explorer, public receipt and successful workflow run. A quiet scan must advance the confirmed check time. It keeps the earlier forecast date.
+
+If verification is still incomplete after ten minutes and the production workflow is idle, an isolated job can request one due-only recovery. It cannot access the signing key. An active job has priority. The watcher checks for up to 25 minutes initially and up to 75 more minutes during recovery. A persistent problem fails the watch. Check the job summary and production logs before intervening. A failed watch does not withdraw a confirmed release or disable later collection.
+
+To confirm the primary scheduler, use [runs filtered to scheduled events](https://github.com/birminghammax/nsw-votes-2027/actions/workflows/pipeline.yml?query=event%3Aschedule) on main. Check the trigger and the forecast job result separately. When the timer wins the race, the scheduled run should verify the same release without collecting a second time. Weekly receipt eligibility follows the confirmed Sydney slot even when a late check recovers it. An identical receipt from a successful run retains the original run link.
+
 ### Production verification on 19 December 2026
 
 The [deployed update](https://github.com/birminghammax/nsw-votes-2027/commit/446e85d6fd4f4dbdb2308883b1e4b7ef4418979c) passed a [hosted scan](https://github.com/birminghammax/nsw-votes-2027/actions/runs/50350474975) at 04:32 AEDT. DemosAU and Australian Election Tracker returned eight repeat reports in total, with no new, revised or quarantined records. The [public receipt](https://github.com/birminghammax/nsw-votes-2027/blob/6baa97eca9013d63ec028389ae69696cad2a67d5/verified.json) shows the new check time and the unchanged 03:41 forecast time. The [one-minute timer](https://github.com/birminghammax/nsw-votes-2027/actions/runs/50350515142) triggered a [due-only run](https://github.com/birminghammax/nsw-votes-2027/actions/runs/50350773827) at 04:34. It verified the live release and found the original Monday timer still waiting.

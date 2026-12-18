@@ -38,7 +38,7 @@ LIVE = dict(version="fixture", hash=sha256(SNAPSHOT).hexdigest(), cutoff="2026-1
 PARENT = "a" * 40
 
 
-def install_fixture(monkeypatch, previous, snapshot=SNAPSHOT):
+def install_fixture(monkeypatch, previous, snapshot=SNAPSHOT, conclusion="success"):
     reads, writes = [], []
 
     def get(path):
@@ -52,6 +52,8 @@ def install_fixture(monkeypatch, previous, snapshot=SNAPSHOT):
         if body is None:
             if path == "git/ref/heads/" + audit.BRANCH:
                 return {"object": {"sha": PARENT}} if previous else None
+            if path == "actions/runs/123":
+                return {"head_sha":"d" * 40, "conclusion":conclusion}
             assert previous and path == "contents/verified.json?ref=" + PARENT
             return {"encoding": "base64", "content": encodebytes(json.dumps(previous).encode()).decode()}
         writes.append((path, body))
@@ -69,6 +71,12 @@ def test_duplicate_readback_preserves_the_collecting_run(monkeypatch):
     audit.audit()
     assert reads == ["/forecast.json", "/snapshots/" + LIVE["hash"] + ".json"]
     assert not writes
+
+
+def test_failed_workflow_with_a_saved_receipt_can_be_reverified(monkeypatch):
+    _, writes = install_fixture(monkeypatch, dict(LIVE, run=123, commit="d" * 40), conclusion="failure")
+    audit.audit()
+    assert json.loads(writes[0][1]["tree"][0]["content"])["run"] == 456
 
 
 @pytest.mark.parametrize("change", [
