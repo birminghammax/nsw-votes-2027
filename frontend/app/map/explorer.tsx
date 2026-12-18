@@ -34,9 +34,10 @@ export default function Explorer({
   districts,
   forecast,
   boundaryDigest,
-}: Pick<Data, "districts" | "forecast" | "boundaryDigest">) {
+  resultsOnly = false,
+}: Pick<Data, "districts" | "forecast" | "boundaryDigest"> & { resultsOnly?: boolean }) {
   const [layer, setLayer] = useState(() =>
-    !districts.some(incumbent) && districts.some(baseline) ? 1 : 0,
+    resultsOnly || (!districts.some(incumbent) && districts.some(baseline)) ? 1 : 0,
   );
   const [term, setTerm] = useState("");
   const [choice, choose] = useState("");
@@ -108,7 +109,7 @@ export default function Explorer({
   return (
     <>
       <div className="flex gap-4 flex-wrap mb-4">
-        <label>
+        {!resultsOnly && <label>
           Map layer
           <select
             className="block"
@@ -121,7 +122,7 @@ export default function Explorer({
               </option>
             ))}
           </select>
-        </label>
+        </label>}
         {layer === 6 && (
           <label>
             Party

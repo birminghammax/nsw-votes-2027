@@ -112,6 +112,7 @@ export default function Districts({
     select(districts[i].id);
     find("");
     show(undefined);
+    document.getElementById("detail")?.focus();
   }
   return (
     <section id="districts">
@@ -241,14 +242,21 @@ export default function Districts({
           </div>
           <p className="fine">
             2021 redistribution, first used in 2023. Simplified boundaries ©
-            State of New South Wales through NSW Electoral Commission, 2018.{" "}
+            State of New South Wales through the NSW Electoral Commission, 2018.{" "}
             <a href="/sources">Changes and CC BY 4.0</a>
           </p>
         </div>
-        <div className="detail" id="detail" tabIndex={-1}>
+        <div
+          className="detail"
+          id="detail"
+          tabIndex={-1}
+          role="region"
+          aria-label="District comparison"
+        >
           <label>
             Find a district
             <input
+              id="district-search"
               type="search"
               value={term}
               placeholder="Start typing a district name"
@@ -259,9 +267,15 @@ export default function Districts({
               }}
             />
           </label>
+          <span role="status" aria-atomic="true">
+            {term
+              ? list.length + " matches"
+              : current
+                ? current.name + " selected"
+                : ""}
+          </span>
           {term && (
             <div className="choices">
-              <span role="status">{list.length} matches</span>
               {list.map((i) => (
                 <button key={i} onClick={() => pick(i)}>
                   {districts[i].name}
@@ -271,15 +285,15 @@ export default function Districts({
           )}
           {current ? (
             <>
-              <h3 aria-live="polite">{current.name}</h3>
+              <h3>{current.name}</h3>
               {mp && (
                 <div className="caution">
                   <b>{mp.name} · Sitting independent</b>
                   {current.name === "Barwon" && (
                     <p>
-                      Butler’s office confirmed he intends to stand again.
-                      Neither setting uses his 2023 win to model him as a
-                      returning MP.
+                      Reporting in October 2026 indicated that Butler intended
+                      to stand again. Neither setting uses his 2023 win to model
+                      him as a returning MP.
                     </p>
                   )}
                   {current.name === "Pittwater" && (
@@ -418,14 +432,7 @@ export default function Districts({
             {list.map((i) => (
               <tr key={i}>
                 <th scope="row">
-                  <button
-                    onClick={() => {
-                      pick(i);
-                      document.getElementById("detail")?.focus();
-                    }}
-                  >
-                    {districts[i].name}
-                  </button>
+                  <button onClick={() => pick(i)}>{districts[i].name}</button>
                 </th>
                 <td>
                   {a && (

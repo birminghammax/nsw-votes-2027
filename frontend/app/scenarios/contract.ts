@@ -2,6 +2,7 @@ import { slug } from "../types.ts";
 
 export const N = 50000;
 export const version = "20261218-v1";
+export const publicOrigin = "https://nsw-votes-2027.maxfbirmingham.workers.dev";
 export const demoVersion = "fixture-v1";
 export const geometry =
   "98657b8c2bf04fbe1faebf6ba5af25e9fee6d3527a766e30644505f63b25a94c";
@@ -64,7 +65,28 @@ export type Study = {
   matrices: Matrix[];
   pairs: number[][];
 };
-export type Source = { mode: "private" | "fixture" | "public"; hash: string };
+export type Source = {
+  mode: "private" | "fixture" | "public";
+  hash: string;
+  version?: string;
+};
+
+// Public vintages have a date and a content identifier. The private preview
+// and the fixture always use their original, independently pinned versions.
+export function publicVersion(id: string, cutoff: string) {
+  if (id === version) return cutoff === "2026-12-18";
+  if (
+    typeof id !== "string" ||
+    !/^\d{8}-[0-9a-f]{16}$/.test(id) ||
+    typeof cutoff !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(cutoff) ||
+    cutoff < "2026-12-18" ||
+    cutoff > "2027-03-13" ||
+    !id.startsWith(cutoff.replaceAll("-", ""))
+  ) return false;
+  const day = new Date(cutoff);
+  return Number.isFinite(day.getTime()) && day.toISOString().slice(0, 10) === cutoff;
+}
 export function changes(s: Study, i: number, j: number) {
   if (i === j) return Array(94).fill(0) as number[];
   const hi = Math.max(i, j);
@@ -106,10 +128,11 @@ export function validate(d: Study, expected: string, names: string[]) {
     "schema version cutoff draws seed geometry blocs districts settings matrices pairs",
   );
   check(
-    [version, demoVersion].includes(expected) &&
-      d.schema === 1 &&
+    d.schema === 1 &&
       d.version === expected &&
-      d.cutoff === "2026-12-18" &&
+      (expected === demoVersion
+        ? d.cutoff === "2026-12-18"
+        : publicVersion(expected, d.cutoff)) &&
       d.draws === N &&
       d.seed === 4713 &&
       d.geometry === geometry,
@@ -223,10 +246,10 @@ export function validate(d: Study, expected: string, names: string[]) {
 
 export type View = { a?: string; b: string; seat?: string };
 export const example: View = { b: "historical-five-proportional" };
-export function query(d: Study, v: View) {
+export function query(d: Pick<Study, "version">, v: View) {
   const p = new URLSearchParams({ v: d.version, b: v.b });
-  if (v.a) p.set("a", v.a);
-  if (v.seat) p.set("seat", v.seat);
+  if (v.a !== undefined) p.set("a", v.a);
+  if (v.seat !== undefined) p.set("seat", v.seat);
   return "?" + p;
 }
 export function readView(d: Study, search: string): View | null {
@@ -254,14 +277,13 @@ export function publicLink(
   mode: Source["mode"],
   origin: string,
 ) {
-  const host = "https://nsw-votes-2027.maxfbirmingham.workers.dev";
   const search = query(d, v);
   if (
     mode !== "public" ||
-    origin !== host ||
-    d.version !== version ||
+    origin !== publicOrigin ||
+    !publicVersion(d.version, d.cutoff) ||
     !readView(d, search)
   )
     return null;
-  return host + "/scenarios" + search;
+  return publicOrigin + "/scenarios" + search;
 }

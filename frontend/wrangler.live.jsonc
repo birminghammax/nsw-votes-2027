@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "main": "continuous/site.mjs",
+  "name": "nsw-votes-2027",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS", "run_worker_first": false },
+  "services": [
+    { "binding": "WORKER_SELF_REFERENCE", "service": "nsw-votes-2027" },
+    { "binding": "RELEASES", "service": "nsw-votes-releases" }
+  ],
+  "vars": { "REQUIRE_DATABASE": "1", "STAGING_HISTORY_ONLY": "1" },
+  "alias": { "@electric-sql/pglite": "./no-local-db.mjs" },
+  "workers_dev": true,
+  "preview_urls": false
+}

@@ -1,62 +1,75 @@
-name: NSW Assembly pipeline
+name: NSW Votes • Path A
 on:
   workflow_dispatch:
   schedule:
-    # Python checks the campaign dates, first Monday and finalisation state.
-    - cron: '0 4 * * *'
+    # Sydney civil time. The calendar in Python also checks the year, closed
+    # polls, the last successful slot and late or dropped workflow events.
+    - cron: '0 4 * 12,1 1'
       timezone: Australia/Sydney
-    - cron: '0 7 * * 1'
+    - cron: '0 4 * 2 *'
       timezone: Australia/Sydney
-    - cron: '0 10,16,22 1-12 3 *'
+    - cron: '0 4,10,16,22 1-12 3 *'
       timezone: Australia/Sydney
-    - cron: '0 0-3,5-23 13 3 *'
+    - cron: '0 4,8,12,16 13 3 *'
+      timezone: Australia/Sydney
+    # Daily preflight and catch-up. A health check never advances evidence.
+    - cron: '45 3 * 12,1,2,3 *'
+      timezone: Australia/Sydney
+    - cron: '37 4 * 12,1,2,3 *'
+      timezone: Australia/Sydney
+    - cron: '37 10,16,22 1-12 3 *'
+      timezone: Australia/Sydney
+    - cron: '37 8,12,16 13 3 *'
       timezone: Australia/Sydney
 
 permissions:
   contents: read
-
 concurrency:
-  group: nsw-assembly-pipeline
+  group: nsw-path-a-2027
   cancel-in-progress: false
 
 jobs:
-  run:
-    if: vars.ENABLE_PIPELINE == 'true' && github.ref_name == github.event.repository.default_branch
+  forecast:
+    if: github.repository == 'birminghammax/nsw-votes-2027' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 35
+    outputs:
+      receipt: ${{ steps.run.outputs.receipt }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
-          python-version: '3.13'
-      - run: python -m pip install ./engine
-      - name: Process authorised admin requests
-        run: python -m pipeline.admin
+          python-version: '3.15'
+      - name: Install pinned runtime
+        run: python -m pip install --only-binary=:all: -r engine/continuous/requirements.txt
+      - name: Recover, collect, forecast and verify production
+        id: run
+        run: python -u -m continuous
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      - run: python -m pipeline
-        if: github.event_name == 'schedule'
+          PYTHONPATH: engine:engine/src
+          OPENBLAS_NUM_THREADS: '1'
+          OMP_NUM_THREADS: '1'
+          SCHEDULE: ${{ github.event.schedule }}
+          PATH_A_INPUTS: ${{ secrets.PATH_A_INPUTS }}
+          PATH_A_KEY: ${{ secrets.PATH_A_KEY }}
+
+  # A separate job records a weekly public verification on an isolated branch.
+  # Public repositories otherwise lose scheduling after 60 days of inactivity.
+  receipt:
+    needs: forecast
+    if: needs.forecast.outputs.receipt == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: engine/continuous
+      - name: Archive verified public digest
+        run: python3 -I engine/continuous/audit.py
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          ENABLE_LLM_EXTRACTION: 'false'
-          ENABLE_DISCOVERY: ${{ vars.ENABLE_DISCOVERY }}
-          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
-          ENABLE_EMAIL: ${{ vars.ENABLE_EMAIL }}
-          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-          RESEND_FROM: ${{ secrets.RESEND_FROM }}
-          ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
-          ALERT_THRESHOLD_PP: ${{ vars.ALERT_THRESHOLD_PP }}
-      - name: Mirror private archive when separately enabled
-        if: vars.ENABLE_R2_MIRROR == 'true'
-        run: |
-          python -m pip install 'boto3>=1.36,<2'
-          python -m pipeline.mirror
-        env:
-          ENABLE_R2_MIRROR: 'true'
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
-          R2_BUCKET: ${{ secrets.R2_BUCKET }}
-          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          GH_TOKEN: ${{ github.token }}

@@ -61,6 +61,42 @@ try {
   assert.equal(data.districts.length, 93);
   assert.equal((await page.request.post("/api/overview")).status(), 405);
   assert.equal((await page.request.get("/api/draws?id=invalid")).status(), 400);
+  const mobile = await browser.newPage({
+    baseURL,
+    viewport: { width: 360, height: 740 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  mobile.setDefaultTimeout(8000);
+  await mobile.goto("/", { waitUntil: "networkidle" });
+  const summary = mobile.locator("nav summary");
+  const mapLink = mobile.locator('nav details a[href="/map"]');
+  await summary.tap();
+  await mobile.locator(".mast").tap({ position: { x: 5, y: 5 } });
+  await mapLink.waitFor({ state: "hidden" });
+  await summary.tap();
+  await mobile.locator("#lookup").focus();
+  await mapLink.waitFor({ state: "hidden" });
+  await summary.tap();
+  await mobile.locator("nav details a").first().focus();
+  await mobile.keyboard.press("Escape");
+  await mapLink.waitFor({ state: "hidden" });
+  assert.ok(await summary.evaluate((el) => document.activeElement === el));
+  await summary.tap();
+  await summary.focus();
+  // Some touch browsers blur the summary without focusing the tapped link.
+  await mapLink.evaluate((link) => {
+    link.addEventListener("mousedown", () => document.activeElement.blur(), {
+      once: true,
+    });
+  });
+  await mapLink.tap();
+  await mobile.waitForURL("**/map");
+  await mobile.getByRole("heading", { name: "NSW electoral map" }).waitFor();
+  await summary.tap();
+  await mobile.locator('nav details a[href="/"]').tap();
+  await mobile.waitForURL(baseURL + "/");
+  await mobile.close();
   const paths = ["/", "/electorates/albury", "/electorates/blue-mountains"];
   await page.goto("/");
   await page.keyboard.press("Tab");

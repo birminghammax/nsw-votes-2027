@@ -12,7 +12,8 @@ export default function Ranking({
   districts,
   forecast,
   nowcast,
-}: Pick<Data, "districts" | "forecast" | "nowcast">) {
+  resultsOnly = false,
+}: Pick<Data, "districts" | "forecast" | "nowcast"> & { resultsOnly?: boolean }) {
   const [mode, setMode] = useState("2023 results");
   const [region, setRegion] = useState("");
   const flip = mode === "Flip probability";
@@ -41,7 +42,7 @@ export default function Ranking({
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        {[
+        {!resultsOnly && [
           "2023 results",
           "Nowcast",
           "Election-day forecast",

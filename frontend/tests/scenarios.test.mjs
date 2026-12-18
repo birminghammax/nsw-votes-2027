@@ -15,6 +15,7 @@ import {
 import {
   coalitionShare,
   choiceLabel,
+  forecastSummary,
   presets,
 } from "../app/scenarios/choices.ts";
 import { incumbents, unmatched } from "../app/scenarios/incumbents.ts";
@@ -22,6 +23,23 @@ import { leaders, delta, pc } from "../app/scenarios/format.ts";
 
 const names = Array.from({ length: 93 }, (_, i) => "Example " + i);
 const d = fixture(names);
+test("forecast examples and deep link use the same pair of settings", () => {
+  const { examples, link } = forecastSummary(d);
+  const [a, b] = examples.map((entry) => entry.id);
+  assert.equal(a, "historical-five-proportional");
+  assert.equal(b, "historical-five-Coalition50");
+  assert.equal(link, "/scenarios" + query(d, { a, b }));
+  for (const row of examples) {
+    const m = d.matrices[d.settings[row.id].matrix];
+    assert.deepEqual(row.outcomes, [0, 4, 1].map((i) => m.outcomes[i] / d.draws));
+    assert.equal(row.share, pc(coalitionShare(d, row.id)));
+    assert.equal(row.seats.length, 6);
+    row.seats.forEach(({ mean, low, high }, i) => {
+      assert.equal(mean, m.seats[i].toFixed(1));
+      assert.deepEqual([low, high], m.intervals[i].slice(1, 3));
+    });
+  }
+});
 test("synthetic schema and all aligned comparisons round trip", () => {
   validate(d, demoVersion, names);
   assert.equal(ids.length, 72);
@@ -106,7 +124,7 @@ test("share only canonical live-origin links with validated IDs", () => {
     origin + "/scenarios" + query(real, v),
   );
 });
-test("no public decision and no accidental substitution between modes", () => {
+test("no implicit public decision and no accidental substitution between modes", () => {
   const shell = { script: "", names, site: "synthetic" };
   const bytes = Buffer.from(JSON.stringify(d));
   assert.ok(enable(shell, "fixture", bytes).script.includes("fixture"));
@@ -130,7 +148,9 @@ test("no public decision and no accidental substitution between modes", () => {
         approved: true,
         reviewer: "fixture",
         documentHash: "a".repeat(64),
-        reviewedAt: "2026-12-19",
+        reviewedAt: "2026-12-18T00:00:00Z",
+        expiresAt: "2099-01-01T00:00:00Z",
+        scope: "fixture",
       },
     ]),
   );

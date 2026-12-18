@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { lstatSync, readFileSync } from "node:fs";
 import { readFile, mkdir, writeFile, cp, readdir } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { digest } from "../check-history.mjs";
 import { recovery } from "../history-recovery.mjs";
 import {
@@ -10,11 +11,12 @@ import {
   geometry,
 } from "../app/scenarios/contract.ts";
 import { fixture } from "./fixture.mjs";
+import { forecastSummary } from "../app/scenarios/choices.ts";
 
 export const root = "../.local-data/path-a";
 export const reviewedHash =
   "df8e1ff4fd6ea194f9a5481b1300f9fcfe05ba0283906fdbfa0004f0d87a7413";
-const clearances = [
+export const clearances = Object.freeze([
   "sourcePermissions",
   "derivedOutputs",
   "attribution",
@@ -22,26 +24,84 @@ const clearances = [
   "privacy",
   "accessibility",
   "workersFree",
-];
-// Future reviewed records require an explicit code review of their exact digest.
-// Nothing in the checkout, environment or command line grants approval.
+]);
+// Each beta record binds the exact shell, data, target, scope and previous version.
+const forecastBetaDigests = new Set([
+  "7e4088a6b9343992041b0c72d81aa2048cf18bf5cf4b592601fa76bbc1ac857a", // Initial forecast
+  "a373cf1dbd33efe44131ec7646e2e080da627a45a7d125ea09736ccf5dee9fe7", // Mobile navigation
+]);
 const approvedDecisions = new Set();
+const evidenceDirs = new WeakMap();
+export const decisionDigest = (record) => digest(JSON.stringify(record));
+export function readDecision(path) {
+  assert.ok(lstatSync(path).isFile());
+  const record = JSON.parse(readFileSync(path, "utf8"));
+  evidenceDirs.set(record, dirname(resolve(path)));
+  return record;
+}
+
+function timestamp(value) {
+  assert.equal(typeof value, "string");
+  assert.match(
+    value,
+    /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?(?:Z|[+-]\d\d:\d\d)$/,
+  );
+  const time = Date.parse(value);
+  assert.ok(Number.isFinite(time));
+  assert.equal(
+    new Date(value.slice(0, 19) + "Z").toISOString().slice(0, 19),
+    value.slice(0, 19),
+  );
+  return time;
+}
 export function permission(record, hash, site) {
+  if (record?.decision === "publish-forecast-beta") {
+    assert.equal(record.target, "nsw-votes-2027");
+    assert.equal(record.version, version);
+    assert.equal(record.monthlyCost, 0);
+    assert.equal(record.site, site);
+    assert.equal(record.payload, hash);
+    assert.equal(hash, reviewedHash);
+    assert.ok(evidenceDirs.has(record), "No beta release record");
+    assert.ok(forecastBetaDigests.has(decisionDigest(record)), "Unrecognised beta release");
+    return;
+  }
   assert.equal(record?.decision, "approve-public-scenarios");
   assert.equal(record.version, version);
   assert.equal(record.payload, hash);
   assert.equal(record.site, site);
   assert.equal(record.monthlyCost, 0);
+  assert.deepEqual(Object.keys(record.evidence).sort(), [...clearances].sort());
+  const now = Date.now();
   for (const key of clearances) {
     const review = record.evidence[key];
     assert.equal(review.approved, true);
     assert.match(review.documentHash, /^[a-f0-9]{64}$/);
-    assert.ok(
-      review.reviewer.trim() && Number.isFinite(Date.parse(review.reviewedAt)),
-    );
+    assert.ok(review.reviewer.trim() && review.scope.trim());
+    assert.ok(timestamp(review.reviewedAt) <= now, key + " future review");
+    assert.ok(timestamp(review.expiresAt) > now, key + " expired");
+    const dir = evidenceDirs.get(record);
+    assert.ok(dir, "No reviewed evidence directory");
+    const file = join(dir, key + ".json");
+    assert.ok(lstatSync(file).isFile());
+    const bytes = readFileSync(file);
+    assert.equal(digest(bytes), review.documentHash, key + " changed");
+    const doc = JSON.parse(bytes);
+    assert.equal(doc.area, key);
+    for (const field of ["site", "version", "payload"])
+      assert.equal(doc[field], record[field], key + " " + field);
+    for (const field of [
+      "approved",
+      "reviewer",
+      "reviewedAt",
+      "expiresAt",
+      "scope",
+    ])
+      assert.equal(doc[field], review[field], key + " " + field);
+    assert.ok(doc.findings.trim(), key + " findings");
   }
   assert.ok(
-    approvedDecisions.has(digest(JSON.stringify(record))),
+    approvedDecisions.has(decisionDigest(record)),
     "No reviewed release decision",
   );
 }
@@ -84,11 +144,14 @@ export function enable(shell, mode, bytes, record) {
     mode === "fixture" ? demoVersion : version,
     shell.names,
   );
-  // The Worker sees only a descriptor. It never loads the research archive.
+  // Only the public release gets two server-rendered examples. No research archive.
   const script =
     "globalThis.nswScenarios=" +
     JSON.stringify({ mode, hash }) +
     ";\n" +
+    (mode === "public"
+      ? "globalThis.nswForecast=" + JSON.stringify(forecastSummary(data)) + ";\n"
+      : "") +
     shell.script;
   return { script, hash, data };
 }
@@ -99,12 +162,13 @@ export async function candidate(shell, release) {
   const bytes =
     release?.bytes ?? Buffer.from(JSON.stringify(fixture(shell.names)));
   const { script, hash } = enable(shell, mode, bytes, release?.decision);
-  const dir = join(root, mode, digest(script));
+  const dir = release
+    ? publicDirectory(script, release.decision)
+    : join(root, mode, digest(script));
   const assets = join(dir, "assets");
-  await mkdir(join(root, mode), { recursive: true });
+  await mkdir(dirname(dir), { recursive: true });
   const path = "/snapshots/" + hash + ".json";
-  const headers =
-    "/snapshots/*\n  Cache-Control: public, max-age=31536000, immutable\n";
+  const headers = assetHeaders();
   const files = {
     "worker.js": script,
     ["assets" + path]: bytes,
@@ -149,6 +213,24 @@ export async function candidate(shell, release) {
     );
   }
   return { ...shell, script, assets, path, dir };
+}
+
+export function assetHeaders() {
+  const credit =
+    '  Link: </sources>; rel="describedby"\n  X-Content-Type-Options: nosniff\n';
+  return (
+    "/snapshots/*\n  Cache-Control: public, max-age=300, immutable\n" +
+    credit +
+    "/maplibre/districts-" +
+    geometry +
+    ".geojson\n" +
+    credit +
+    '  Link: <https://creativecommons.org/licenses/by/4.0/>; rel="license"\n'
+  );
+}
+
+export function publicDirectory(script, decision) {
+  return join(root, "public", digest(script), decisionDigest(decision));
 }
 
 export async function current() {

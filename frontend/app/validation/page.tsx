@@ -1,10 +1,7 @@
 import text from "./generated.json";
 import { getHistoricalCoverage } from "../data";
-import { explorer } from "../scenarios/source";
-import Evaluation from "../scenarios/evaluation";
 export const metadata = { title: "Historical validation | NSW Votes 2027" };
 export default async function Page() {
-  if (explorer()) return <Evaluation/>;
   const years = text.split(/^## /m).slice(1);
   const fixed = text.includes("Fixed-pair benchmark");
   const coverage = await getHistoricalCoverage();

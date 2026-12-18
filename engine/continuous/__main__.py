@@ -1,0 +1,35 @@
+"""GitHub entry point. No file-based override, demo data or custom target."""
+from base64 import b64decode
+from pathlib import Path
+import os
+from tempfile import TemporaryDirectory
+from datetime import datetime
+
+from auto_model import _inputs
+from .calendar import SYDNEY, CLOSE
+from .run import run
+from .transport import Archive
+
+
+def main():
+    archive = Archive(os.environ.pop("PATH_A_KEY"))
+    with TemporaryDirectory() as folder:
+        bundle = Path(folder) / "inputs-v1.json.gz"
+        bundle.write_bytes(b64decode(os.environ.pop("PATH_A_INPUTS"), validate=True))
+        _inputs(bundle)
+        manual = os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch"
+        run(archive, bundle, manual=manual)
+        now = datetime.now(SYDNEY)
+        if now < CLOSE and os.getenv("GITHUB_OUTPUT"):
+            live = archive.current()
+            with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+                print("### Production verified", file=summary)
+                print(live["version"], "·", len(live["sources"]), "surveys · checked", live["checked"], file=summary)
+                print("\nSHA-256", live["hash"], file=summary)
+            if manual or now.weekday() == 0 and os.getenv("SCHEDULE", "").startswith("0 4"):
+                with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+                    print("receipt=yes", file=output)
+
+
+if __name__ == "__main__":
+    main()

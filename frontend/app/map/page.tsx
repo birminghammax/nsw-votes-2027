@@ -8,8 +8,8 @@ export default async function MapPage() {
     <>
       <p className="eyebrow">Legislative Assembly · {explorer() ? "2023 results" : "2027"}</p>
       <h1>NSW electoral map</h1>
-      {explorer() && <p>For conditional 2027 results, open the <a href="/scenarios">scenario explorer</a>.</p>}
-      <Explorer districts={districts} forecast={forecast} boundaryDigest={boundaryDigest} />
+      {explorer() && <p>Visit the <a href="/scenarios#districts">2027 forecast map</a> to explore different assumptions.</p>}
+      <Explorer districts={districts} forecast={forecast} boundaryDigest={boundaryDigest} resultsOnly={!!explorer()} />
     </>
   );
 }

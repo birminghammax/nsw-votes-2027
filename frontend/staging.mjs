@@ -17,7 +17,7 @@ export default {
     if (!response.ok || !["/api/overview", "/api/districts", "/api/boundaries"].includes(url.pathname))
       return response;
     const attributed = new Response(response.body, response);
-    attributed.headers.set("X-Attribution", "© State of New South Wales through NSW Electoral Commission, 2018. Results reformatted and boundaries simplified.");
+    attributed.headers.set("X-Attribution", "© State of New South Wales through the NSW Electoral Commission, 2018. Results reformatted and boundaries simplified.");
     attributed.headers.append("Link", '<https://creativecommons.org/licenses/by/4.0/>; rel="license"');
     attributed.headers.append("Link", '</sources>; rel="describedby"');
     return attributed;

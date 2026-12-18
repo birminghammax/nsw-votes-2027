@@ -171,4 +171,5 @@ frontend/app/validation/generated.json
 frontend/app/map/generated.json
 frontend/.open-next/
 frontend/.wrangler/
+frontend/continuous/.wrangler/
 frontend/.dev.vars*

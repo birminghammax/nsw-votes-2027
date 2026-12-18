@@ -1,7 +1,12 @@
 import { getData, historicalOnly } from "./data";
 import { colours, pct } from "./forecast/shared";
 import { Countdown } from "./forecast/countdown";
-import { explorer } from "./scenarios/source";
+import { explorer, studyMetadata } from "./scenarios/source";
+import ForecastHome from "./scenarios/forecast-home";
+
+export function generateMetadata() {
+  return studyMetadata("/");
+}
 
 function stamp(iso?: string | null) {
   return iso ? (
@@ -57,13 +62,15 @@ function Chamber() {
   );
 }
 export default async function Home() {
-  if (explorer()) return <>
+  const study = explorer();
+  if (study?.mode === "public") return <ForecastHome />;
+  if (study) return <>
     <div className="grid items-center md:grid-cols-[1.25fr_1fr] gap-6">
       <div>
-        <p className="eyebrow">NSW Legislative Assembly · 18 December 2026</p>
-        <h1>Explore the 2027 NSW election</h1>
+        <p className="eyebrow">NSW Legislative Assembly · Evidence to 18 December 2026</p>
+        <h1>Scenario Explorer · Beta</h1>
         <p className="text-xl">If One Nation stands in fewer districts, where might those votes go? Compare two sets of assumptions and see which seats change hands.</p>
-        <p>Each example uses 50,000 simulations. We have not estimated how likely the settings are. If no party or coalition reaches 47 seats, who governs remains open.</p>
+        <p>Each setting uses 50,000 simulations of the 2027 election before nominations are known. We have not estimated how likely the assumptions are. If no party or coalition reaches 47 seats, it is a hung parliament and who governs remains open.</p>
         <a className="inline-block bg-accent text-white font-bold no-underline px-5 py-3" href="/scenarios">Explore scenarios →</a>
       </div>
       <Chamber />
@@ -71,8 +78,14 @@ export default async function Home() {
     <section><h2>Explore the 2023 results</h2>
       <p className="flex gap-5 flex-wrap"><a href="/electorates">Find an electorate</a><a href="/map">View the map</a><a href="/pendulum">Compare margins</a></p>
     </section>
-    <section><h2>How the model performed</h2>
-    <p>Our historical tests underestimated independent wins. <a href="/validation">See all four elections and the three missed targets</a>.</p></section>
+    <section>
+      <h2>What the scenarios leave open</h2>
+      <p>We do not know how voters would respond to a missing candidate.
+        These scenarios have no independent validation. Read the{" "}
+        <a href="/methodology">assumptions and limitations</a> or{" "}
+        <a href="/validation">review the separate historical benchmark</a>.
+      </p>
+    </section>
   </>;
   if (historicalOnly())
     return (

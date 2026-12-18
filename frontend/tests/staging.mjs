@@ -99,8 +99,13 @@ async function checkBrowser(baseURL) {
     );
     assert.ok(!profile.includes("2027 candidates"));
     await page.goto("/map");
+    // Wait for hydration. The maps insert their navigation and attribution
+    // controls before the district list as each pane becomes ready.
+    await page.locator("#atlas canvas").first().waitFor();
     await page.locator("main input[type=search]").fill("Albury");
-    for (let i = 0; i < 15; i++) {
+    await page.waitForFunction(() =>
+      document.querySelectorAll("main a[href^='/electorates/']").length === 1);
+    for (let i = 0; i < 30; i++) {
       await page.keyboard.press("Tab");
       if (
         await page.locator("main a:focus[href='/electorates/albury']").count()
@@ -252,10 +257,11 @@ try {
     );
   }
   await request("/api/draws?id=1", 404);
-  if (!hosted && !saved) {
-    for (const path of ["/scenarios", "/api/scenarios", "/review-data"])
+  if (candidate) {
+    for (const path of ["/scenarios", "/api/scenarios", "/review-data", "/review-wording", "/snapshots/missing.json"])
       await request(path, 404);
     assert.ok(!(await request("/")).includes('href="/scenarios"'));
+    assert.doesNotMatch(await request("/validation"), /331 of 372|0\.166971/);
   }
   console.log("Historical results, boundaries, APIs and authentication passed");
   const paths = [

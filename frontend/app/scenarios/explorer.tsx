@@ -105,20 +105,11 @@ export default function Explorer({
     const controller = new AbortController();
     async function load() {
       const local = source.mode === "private";
-      const r = await fetch(
-        local ? "/review-data" : "/snapshots/" + source.hash + ".json",
-        {
-          ...(local
-            ? {
-                headers: {
-                  "X-Review-Key": sessionStorage.getItem("study-key") ?? "",
-                },
-                cache: "no-store",
-              }
-            : {}),
-          signal: controller.signal,
-        },
-      );
+      const r = local
+        ? await window.nswPrivateReview("study", controller.signal)
+        : await fetch("/snapshots/" + source.hash + ".json", {
+            signal: controller.signal,
+          });
       if (!r.ok) {
         fail(
           "This snapshot is unavailable. " +
@@ -130,7 +121,8 @@ export default function Explorer({
       }
       const s = validate(
         await checkedJSON(r, source.hash),
-        source.mode === "fixture" ? demoVersion : version,
+        source.mode === "fixture" ? demoVersion :
+          source.mode === "public" ? source.version ?? version : version,
         names,
       );
       if (!controller.signal.aborted) set(s);
@@ -165,6 +157,10 @@ function Reader({ d, mode }: { d: Study; mode: Source["mode"] }) {
   const [v, view] = useState(() => readView(d, location.search)),
     [copied, report] = useState("");
   useEffect(() => {
+    // The fragment target becomes available only after the snapshot is verified.
+    if (["#detail", "#districts", "#results"].includes(location.hash)) {
+      document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    }
     function pop() {
       view(readView(d, location.search));
       report("");
@@ -236,7 +232,7 @@ function Reader({ d, mode }: { d: Study; mode: Source["mode"] }) {
       <div className="jump">
         <a href="#settings">Settings</a>
         <a href="#results">Results</a>
-        <a href="#districts">Find a district</a>
+        <a href="#district-search">Find a district</a>
       </div>
       <div className="toolbar" id="settings">
         <b>
@@ -247,22 +243,14 @@ function Reader({ d, mode }: { d: Study; mode: Source["mode"] }) {
               : "Your settings"}
         </b>
         <div>
-          {v.a ? (
-            <>
-              <button
-                className="primary"
-                onClick={() => go({ ...v, a: v.b, b: v.a! })}
-              >
-                Swap A and B
-              </button>
-              <button onClick={() => go({ ...v, a: undefined })}>
-                Unpin A
-              </button>
-            </>
-          ) : (
-            <button className="primary" onClick={() => go({ ...v, a: v.b })}>
-              Pin as A &amp; compare
-            </button>
+          <button
+            className="primary"
+            onClick={() => go({ ...v, a: v.b, b: v.a ?? v.b })}
+          >
+            {v.a ? "Swap A and B" : "Pin as A & compare"}
+          </button>
+          {v.a && (
+            <button onClick={() => go({ ...v, a: undefined })}>Unpin A</button>
           )}
           <button onClick={() => go(example)}>Reset</button>
           {link && (
@@ -293,8 +281,9 @@ function Reader({ d, mode }: { d: Study; mode: Source["mode"] }) {
           </button>
         ))}
         <p className="fine">
-          These examples are not forecasts. Each uses past votes for seven
-          independent MPs. The first two use historical recruitment.
+          Each example uses past votes for seven independent MPs. The first two
+          use historical recruitment. The second gives the Coalition half of
+          displaced votes first, then its share of the rest.
         </p>
       </div>
       {v.a && (
@@ -308,8 +297,11 @@ function Reader({ d, mode }: { d: Study; mode: Source["mode"] }) {
             : "Identical settings. Change a setting below to compare."}
         </div>
       )}
-      <div className="sr-only" role="status">
+      <div className="sr-only" role="status" aria-atomic="true">
+        {v.a && "A pinned. Editing B. "}
         {title(d, v.b)}. {most(b)} in {pc(Math.max(...b.outcomes) / N)} of runs.{" "}
+        {m === "full" &&
+          "Every district has a candidate, so replacement is inactive. "}
         {insight} {copied}
       </div>
       {copied && <p>{copied}</p>}
@@ -318,14 +310,19 @@ function Reader({ d, mode }: { d: Study; mode: Source["mode"] }) {
           <h2>{a ? "Edit B" : "Set assumptions"}</h2>
           <label>
             1. One Nation coverage
-            <select value={m} onChange={(e) => edit(0, e.target.value)}>
+            <select
+              aria-describedby="coverage-note"
+              value={m}
+              onChange={(e) => edit(0, e.target.value)}
+            >
               {options(0)}
             </select>
           </label>
-          <p>{descriptions[m]}</p>
+          <p id="coverage-note">{descriptions[m]}</p>
           <label>
             2. If One Nation is absent
             <select
+              aria-describedby="replacement-note"
               value={r}
               disabled={m === "full"}
               onChange={(e) => edit(2, e.target.value)}
@@ -333,7 +330,7 @@ function Reader({ d, mode }: { d: Study; mode: Source["mode"] }) {
               {options(2)}
             </select>
           </label>
-          <p>
+          <p id="replacement-note">
             {m === "full" ? (
               "One Nation stands everywhere, so no votes need to move. All nine rules give the same result."
             ) : r === "proportional" ? (
@@ -353,11 +350,15 @@ function Reader({ d, mode }: { d: Study; mode: Source["mode"] }) {
           </p>
           <label>
             3. Sitting independents
-            <select value={f} onChange={(e) => edit(1, e.target.value)}>
+            <select
+              aria-describedby="mp-note"
+              value={f}
+              onChange={(e) => edit(1, e.target.value)}
+            >
               {options(1)}
             </select>
           </label>
-          <p>
+          <p id="mp-note">
             Neither setting accounts for Roy Butler or Jacqui Scruby as
             returning MPs.
           </p>
@@ -365,7 +366,7 @@ function Reader({ d, mode }: { d: Study; mode: Source["mode"] }) {
             <summary>Which MPs are included?</summary>
             <p>
               Both settings use past votes for Helen Dalton (Murray) and Phil
-              Donato (Orange). The seven-MP setting also includes:
+              Donato (Orange). The seven-MP setting adds five more MPs.
             </p>
             <ul className="list-disc pl-5">
               {Object.entries(incumbents)
@@ -377,7 +378,7 @@ function Reader({ d, mode }: { d: Study; mode: Source["mode"] }) {
                 ))}
             </ul>
             <p>
-              This changes whose previous result counts, not who stands.{" "}
+              The same number of candidates stand in both settings.{" "}
               <a href="/methodology">How the nine MPs are treated</a>.
             </p>
           </details>
@@ -468,16 +469,17 @@ function Reader({ d, mode }: { d: Study; mode: Source["mode"] }) {
             </tbody>
           </table>
           <p className="fine">
-            A majority requires 47 of 93 in the same run. Independents and
-            Others cannot form a majority as a group. A hung parliament leaves
-            who governs open. {a && "Δ pp is B minus A in percentage points."}{" "}
-            Zero means no such outcome in these runs. Changes use unrounded
-            values.
+            A majority requires 47 of 93 seats in the same run. If no party or
+            coalition reaches 47, it is a hung parliament and who governs
+            remains open. We never pool independents or other parties into a
+            majority. {a && "Δ pp is B minus A in percentage points."} Zero
+            means no such outcome in these runs. Changes use unrounded values.
           </p>
           <p className="fine">
-            These scenarios have no independent validation. Historical tests
-            underestimated independent wins.{" "}
-            <a href="/validation">See model tests</a>.
+            These scenarios have no independent validation. Some survey
+            wording is unknown. How people would vote if their candidate
+            were missing remains an assumption.{" "}
+            <a href="/methodology">Read the assumptions</a>.
           </p>
           <a href="#settings">Change assumptions ↑</a>
           <section>
@@ -619,7 +621,12 @@ function Reader({ d, mode }: { d: Study; mode: Source["mode"] }) {
       <p>
         <a href="#settings">Back to assumptions ↑</a> ·{" "}
         <a href="/methodology">How the simulations work</a> ·{" "}
-        <a href="/sources">Sources and licences</a>
+        <a href="/sources">Sources and licences</a> ·{" "}
+        <a href="/about">Privacy and corrections</a>
+      </p>
+      <p className="fine">
+        Version {d.version}. Your browser calculates comparisons locally. A
+        shared link reveals the settings and selected district.
       </p>
     </>
   );

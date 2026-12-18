@@ -1,0 +1,15 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "nsw-votes-releases",
+  "main": "service.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "durable_objects": {
+    "bindings": [{ "name": "ARCHIVE", "class_name": "Archive" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Archive"] }],
+  "vars": {
+    "PUBLISHER_PUBLIC_KEY": "0jNV+YXWzTZbWJEPFKk3qWxVAxeOkp/wdYtEp/Mitts="
+  }
+}

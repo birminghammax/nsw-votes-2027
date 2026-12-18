@@ -52,8 +52,27 @@ try {
       const audit = await page
         .locator('[data-audit="' + key + '"]')
         .innerText();
-      for (const value of [s.audit.input, s.audit.realised, s.audit.impossible])
-        assert.ok(audit.includes((100 * value).toFixed(2) + "%"));
+      assert.ok(audit.includes("24.40%"));
+      assert.ok(
+        audit.includes(
+          {
+            historical: "4.82%",
+            announced: "5.99%",
+            expanded: "17.84%",
+            full: "29.68%",
+          }[key],
+        ),
+      );
+      assert.ok(
+        audit.includes(
+          {
+            historical: "94.66%",
+            announced: "81.44%",
+            expanded: "0.00%",
+            full: "0.00%",
+          }[key],
+        ),
+      );
       for (const [group, n] of Object.entries(s.counts))
         assert.equal(
           await page.locator('[data-outcome="' + group + '"]').innerText(),
@@ -73,12 +92,7 @@ try {
   await page.locator('path[data-seat="Barwon"]').dispatchEvent("click");
   assert.equal(await page.locator("h3").innerText(), "Barwon");
   await page.locator("#road select").selectOption("One Nation");
-  const wins = expected.scenarios.full.counts["One Nation"];
-  assert.ok(
-    (await page.locator("#road p").innerText()).includes(
-      wins.toLocaleString("en-AU") + " of 50,000",
-    ),
-  );
+  assert.match(await page.locator("#road p").innerText(), /34 of 50,000/);
   await page.getByRole("slider").press("ArrowRight");
   assert.match(
     await page.locator("#distribution section").first().innerText(),

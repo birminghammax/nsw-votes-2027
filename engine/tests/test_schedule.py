@@ -35,10 +35,14 @@ def test_ramp_and_results():
 def test_workflow_guards():
     from pathlib import Path
 
-    workflow = (Path(__file__).resolve().parents[2] / ".github/workflows/pipeline.yml").read_text()
-    assert workflow.count("timezone: Australia/Sydney") == workflow.count("- cron:") == 4
-    assert "group: nsw-assembly-pipeline" in workflow
+    workflow = (Path(__file__).resolve().parents[2] / ".github/workflows/pipeline.yml").read_text(encoding="utf-8")
+    assert workflow.count("timezone: Australia/Sydney") == workflow.count("- cron:") == 8
+    for cron in ("0 4 * 12,1 1", "0 4 * 2 *", "0 4,10,16,22 1-12 3 *", "0 4,8,12,16 13 3 *"):
+        assert f"- cron: '{cron}'" in workflow
+    assert "group: nsw-path-a-2027" in workflow
     assert "cancel-in-progress: false" in workflow
-    assert "vars.ENABLE_PIPELINE == 'true'" in workflow
-    assert "ENABLE_LLM_EXTRACTION: 'false'" in workflow
-    assert "python -m pipeline" in workflow
+    assert "github.ref == 'refs/heads/main'" in workflow
+    assert "python -u -m continuous" in workflow
+    assert "python -m pipeline" not in workflow and "DATABASE_URL" not in workflow
+    assert "secrets.PATH_A_INPUTS" in workflow and "secrets.PATH_A_KEY" in workflow
+    assert "contents: write" not in workflow.split("\n  receipt:\n")[0]

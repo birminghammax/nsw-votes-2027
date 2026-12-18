@@ -1,0 +1,302 @@
+"""Independent failure injection. No live sources, accounts, secrets or publication."""
+from base64 import b64encode
+from copy import deepcopy
+from datetime import datetime, timedelta, timezone
+import json
+
+import httpx
+import pytest
+from cryptography.exceptions import InvalidTag
+
+import auto_model
+from auto_poll import rows, seed
+from continuous.calendar import CLOSE, FIRST, slots, window
+from continuous.run import run
+from continuous.transport import Archive, encode, fingerprint
+import path_a
+from pipeline.schedule import SYDNEY
+from test_auto_model import fixture
+from test_auto_poll import ledger, poll, run as read_fixtures
+
+
+START = datetime(2026, 12, 21, 4, tzinfo=SYDNEY)
+WEEK = timedelta(days=7)
+
+
+def test_campaign_calendar_and_catchup_from_utc():
+    assert window(START - timedelta(seconds=1)) == (None, START)
+    assert START.astimezone(timezone.utc).isoformat() == "2026-12-20T17:00:00+00:00"
+    assert window(datetime.fromisoformat("2026-12-23T10:32:00Z")) == (START, START + WEEK)
+    schedule = [t for i in range((CLOSE.date() - FIRST).days + 1)
+                for t in slots(FIRST + timedelta(days=i))]
+    assert len(schedule) == len(set(schedule)) == 6 + 28 + 13 * 4
+    assert all(t.weekday() == 0 and t.hour == 4 for t in schedule[:6])
+    assert [t.day for t in schedule[6:34]] == list(range(1, 29))
+    assert all(t.hour == 4 for t in schedule[6:34])
+    assert [t.hour for t in schedule[34:82]] == [4, 10, 16, 22] * 12
+    assert max(schedule) < CLOSE and window(CLOSE) == (None, None)
+    for t in schedule:
+        assert window(t.astimezone(timezone.utc))[0] == t
+        assert window(t - timedelta(seconds=1))[1] == t
+    with pytest.raises(ValueError, match="timezone"):
+        window(START.replace(tzinfo=None))
+
+
+class InMemory:
+    """A failed runner loses all local variables. Only committed copies survive."""
+
+    def __init__(self):
+        self.head = dict(id="fixture", hash="a" * 64, checked=None,
+                         version="fixture", updated="2026-12-18")
+        self.state = dict(polls=seed([]), published=self.head["hash"], slot=None, waiting=None)
+        self.pending = self.fail = None
+        self.updates, self.requests, self.verified = [], [], []
+
+    def load(self):
+        return deepcopy(self.state), self.pending
+
+    def save(self, state):
+        assert self.pending is None
+        self.state = json.loads(json.dumps(state, allow_nan=False))
+
+    def current(self):
+        return deepcopy(self.head)
+
+    def publish(self, old, update):
+        assert self.current() == old and self.pending is None
+        if self.fail == "write":
+            raise OSError("write unavailable")
+        self.updates.append(deepcopy(update))
+        self.before, self.pending = old, str(len(self.updates))
+        self.head = dict(old, id=self.pending, checked=update["checked"], partial=update["partial"])
+        if "aggregate" in update:
+            study = json.loads(update["aggregate"])
+            self.head.update(hash=fingerprint(study), version=study["version"], updated=update["updated"])
+        if self.fail == "lost-response":
+            raise OSError("lost response")
+        if self.fail == "wrong-hash":
+            self.head["hash"] = "0" * 64
+        return self.current()
+
+    def request(self, path, body):
+        assert self.pending and body == {"id": self.pending}
+        self.requests.append(path)
+        self.pending = None
+        if path == "/rollback":
+            self.head = self.before
+        else:
+            assert path == "/confirm"
+            if self.fail == "lost-confirm":
+                raise OSError("lost confirmation")
+
+    def verify_retry(self, release):
+        assert release == self.current()
+        if self.fail == "stale-page" and self.pending:
+            raise ValueError("stale page")
+        self.verified.append(release["id"])
+
+
+def intake(*items, offline=False):
+    def scan(state, now):
+        if offline:
+            return read_fixtures(None, state=state, feed=None, now=now)
+        return read_fixtures(ledger(*items, generated=(now - timedelta(hours=1)).isoformat()),
+                             state=state, now=now)
+    return scan
+
+
+def unexpected(*args):
+    pytest.fail("unexpected scan or simulation")
+
+
+def fast_model(inputs, cohort, day):
+    """A small stub for crash testing. Uses the real Path A polling average."""
+    assert inputs is None
+    study = dict(cutoff=day, version="test-" + fingerprint(cohort)[:16], districts=[],
+                 settings={}, draws=0)
+    receipt = dict(average=auto_model.polling_average(cohort, day), aggregate=fingerprint(study),
+                   evidence=fingerprint(cohort))
+    return study, receipt
+
+
+def test_delayed_execution_quiet_week_and_partial_failure(monkeypatch):
+    db = InMemory()
+    delayed = START + timedelta(hours=31)
+    run(db, None, clock=lambda: START - timedelta(minutes=5), scan=unexpected, solve=unexpected)
+    assert db.state["slot"] is None and not db.updates
+    split = dict(alp=31, lnp=25, grn=12, onp=21, others=11)
+    first = poll(primaries=split)
+    second = poll("redbridge", primaries=split)
+    copy = dict(first, id="second-outlet")
+    invalid = poll("essential", sample_size=None)
+    # Exercise two real HTTP adapters with in-memory responses. Only one source
+    # succeeds. All accepted observations enter one model invocation.
+    def partial(state, when):
+        return read_fixtures(ledger(first, copy, second, invalid), state=state, feed=None, now=when)
+
+    # Tiny, entirely invented district inputs exercise the real OPV model. A
+    # production bundle always enforces 50,000 draws and a pinned input digest.
+    for module in (auto_model, auto_model.exp, path_a):
+        monkeypatch.setattr(module, "N", 500)
+    monkeypatch.setattr(auto_model, "_inputs", lambda _: fixture())
+    run(db, None, clock=lambda: delayed, scan=partial)
+    assert db.state["slot"] == START.isoformat() and db.current()["partial"]
+    assert db.state["polls"]["quarantined"] == 1
+    assert len(db.updates) == 1 and len(rows(db.state["polls"], delayed)) == 2
+    published = db.updates[0]
+    assert published["average"] == pytest.approx([.31, .25, .12, .21, .11])
+    assert [s["pollster"] for s in published["sources"]] == ["Resolve", "RedBridge"]
+    study = json.loads(published["aggregate"])
+    receipt = db.state["receipts"][db.current()["hash"]]["receipt"]
+    assert receipt["evidence"] == fingerprint(rows(db.state["polls"], delayed))
+    assert all(err <= 1e-10 for err in receipt["reconciliation"].values())
+    assert len(study["districts"]) == 93 and len(study["settings"]) == 72
+    assert all(sum(m["outcomes"]) == 500 and sum(m["seats"]) == pytest.approx(93)
+               for m in study["matrices"])
+    assert not any(k in published for k in ("receipt", "observations", "polls", "waves"))
+    run(db, None, clock=lambda: delayed + timedelta(minutes=1), scan=unexpected, solve=unexpected)
+    assert len(db.updates) == 1
+    old = db.current()
+    run(db, None, clock=lambda: START + WEEK, scan=intake(first, second), solve=unexpected)
+    assert db.current()["checked"] != old["checked"] and not db.current()["partial"]
+    assert set(db.updates[-1]) == {"checked", "partial"}
+    assert all(db.current()[k] == old[k] for k in ("hash", "version", "updated"))
+    run(db, None, clock=lambda: CLOSE, manual=True, scan=unexpected, solve=unexpected)
+    assert len(db.updates) == 2
+
+
+def test_collection_outage_then_correction_does_not_duplicate():
+    db = InMemory()
+    run(db, None, clock=lambda: START, scan=intake(poll()), solve=fast_model)
+    old = db.current()
+    later = START + WEEK
+    with pytest.raises(ValueError, match="all sources"):
+        run(db, None, clock=lambda: later, scan=intake(offline=True), solve=unexpected)
+    assert db.current() == old and db.state["slot"] == START.isoformat()
+    fixed = poll(primaries=dict(alp=38, lnp=36, onp=6, grn=10, others=10))
+    retry = later + timedelta(minutes=10)
+    run(db, None, clock=lambda: retry, scan=intake(fixed), solve=fast_model)
+    assert db.current()["hash"] != old["hash"] and db.state["slot"] == later.isoformat()
+    state = db.state["polls"]
+    assert [w["revision"] for w in state["waves"]] == [1, 2]
+    assert len(rows(state, retry)) == 1 and rows(state, retry)[0][2] == 38
+    assert rows(state, START)[0][2] == 39
+
+
+def test_new_slot_repairs_failed_forecast_even_after_a_total_outage():
+    db = InMemory()
+    prior = db.current()
+
+    def stop(*args):
+        raise ValueError("simulator failed")
+
+    with pytest.raises(ValueError, match="simulator failed"):
+        run(db, None, clock=lambda: START, scan=intake(poll()), solve=stop)
+    with pytest.raises(ValueError, match="all sources"):
+        run(db, None, clock=lambda: START + WEEK, scan=intake(offline=True), solve=unexpected)
+    assert db.current() == prior
+    # The first poll still needs simulation, despite no further evidence.
+    retry = START + WEEK + timedelta(hours=1)
+    run(db, None, clock=lambda: retry, scan=intake(poll()), solve=fast_model)
+    assert db.state["slot"] == (START + WEEK).isoformat()
+    assert db.current()["hash"] != prior["hash"]
+    assert len(db.state["polls"]["waves"]) == len(db.updates) == 1
+
+
+def test_polling_closes_while_simulating():
+    db = InMemory()
+    prior = db.current()
+    clock = iter([CLOSE - timedelta(minutes=1), CLOSE, CLOSE])
+    with pytest.raises(ValueError, match="polling closed"):
+        run(db, None, clock=lambda: next(clock), scan=intake(poll()), solve=fast_model)
+    run(db, None, clock=lambda: CLOSE, manual=True, scan=unexpected, solve=unexpected)
+    assert db.current() == prior and not db.updates
+
+
+@pytest.mark.parametrize("error", ["model", "receipt", "write", "lost-response", "stale-page",
+                                    "wrong-hash", "lost-confirm"])
+def test_failed_run_recovers_the_checkpoint_without_refetch(error):
+    db = InMemory()
+    db.fail = error
+    old = db.current()
+
+    def broken(*args):
+        if error == "model":
+            raise ValueError("interrupted simulation")
+        study, receipt = fast_model(*args)
+        if error == "receipt":
+            receipt["average"]["mean"][0] += .1
+        return study, receipt
+
+    with pytest.raises((ValueError, OSError)):
+        run(db, None, clock=lambda: START, scan=intake(poll()), solve=broken)
+    assert db.state["waiting"] and not db.state["slot"]
+    if error not in ("lost-confirm", "lost-response"):
+        assert db.current() == old
+    if error in ("stale-page", "wrong-hash"):
+        assert db.requests == ["/rollback"] and db.verified[-1] == old["id"]
+    db.fail = None
+    retry = START + timedelta(minutes=5)
+    run(db, None, clock=lambda: retry, scan=unexpected,
+        solve=unexpected if error == "lost-confirm" else fast_model)
+    assert db.state["waiting"] is None and db.state["slot"] == START.isoformat()
+    assert len(db.state["polls"]["waves"]) == db.requests.count("/confirm") == 1
+    assert db.current()["hash"] == db.state["published"] != old["hash"]
+    assert db.current()["checked"] == START.isoformat()
+    if error == "lost-response":
+        assert db.requests == ["/rollback", "/confirm"]
+
+
+def test_private_storage_is_authenticated_and_revision_bound():
+    store = dict(revision=0, encrypted=None, pending=None)
+    archive = Archive(b64encode(bytes(range(32))), service="https://fixture.invalid")
+
+    def request(req):
+        assert "X-Signature" in req.headers
+        if req.url.path == "/private":
+            return httpx.Response(200, json=store)
+        assert req.url.path == "/store" and b"private-needle" not in req.content
+        body = json.loads(req.content)
+        store.update(revision=body["revision"] + 1, encrypted=body["encrypted"])
+        return httpx.Response(200, json={"revision": store["revision"]})
+
+    with httpx.Client(transport=httpx.MockTransport(request)) as client:
+        archive.client.close()
+        archive.client = client
+        assert archive.load() == (None, None)
+        archive.save({"input": "private-needle"})
+        assert archive.load() == ({"input": "private-needle"}, None)
+        store["revision"] += 1
+        with pytest.raises(InvalidTag):
+            archive.load()
+
+
+@pytest.mark.parametrize("problem", [None, "metadata", "digest", "date", "missing-disclaimer",
+                                     "/scenarios", "/sources", "/methodology", "/history", "/polls"])
+def test_live_readback_rejects_mixed_publication(problem):
+    study = {"version": "fixture-v1"}
+    release = dict(hash=fingerprint(study), version=study["version"], checked=START.isoformat())
+    archive = Archive(b64encode(bytes(range(32))), site="https://fixture.invalid")
+
+    def request(req):
+        assert req.url.host == "fixture.invalid" and req.method == "GET"
+        assert "X-Signature" not in req.headers
+        path = req.url.path
+        if path == "/forecast.json":
+            return httpx.Response(200, json={} if problem == "metadata" else release)
+        if path == "/snapshots/" + release["hash"] + ".json":
+            return httpx.Response(200, content=encode(study) + (b" " if problem == "digest" else b""))
+        digest = "a" * 64 if problem == path else release["hash"]
+        date = "" if problem == "date" else release["checked"]
+        notice = "" if problem == "missing-disclaimer" else "Work in progress."
+        return httpx.Response(200, text=f'<main data-forecast="{digest}" data-checked="{date}">'
+                                        f'{notice} Scenario Explorer fixture-v1</main>')
+
+    with httpx.Client(transport=httpx.MockTransport(request)) as client:
+        archive.client.close()
+        archive.client = client
+        if problem:
+            with pytest.raises(ValueError):
+                archive.verify(release)
+        else:
+            archive.verify(release)

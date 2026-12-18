@@ -1,8 +1,14 @@
 import { getData } from "../data";
 import { slug } from "../types";
 import { pct, Empty } from "../forecast/shared";
+import { explorer } from "../scenarios/source";
 export const metadata = { title: "Tipping point seat | NSW Votes 2027" };
 export default async function Page() {
+  if (explorer()?.mode === "public") return <>
+    <h1>Tipping point seat</h1>
+    <p>The experimental forecast doesn’t identify a single seat that delivers a majority. Compare two scenarios to see which districts change hands most often.</p>
+    <a href="/scenarios#districts">Explore all 93 districts →</a>
+  </>;
   const { forecast: f } = await getData();
   const ranked = Object.entries(f?.seats ?? {})
     .filter(([, s]) => s.tipping != null)

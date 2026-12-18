@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { slug, type District } from "./types";
 const links = [
@@ -27,12 +27,30 @@ export default function Navigation({
   districts,
   historicalOnly = false,
   scenarios = false,
+  publicStudy = false,
 }: {
   districts: Pick<District, "name" | "places">[];
   historicalOnly?: boolean;
   scenarios?: boolean;
+  publicStudy?: boolean;
 }) {
   const current = usePathname().split("/")[1];
+  const sectionsMenu = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    // A touch can blur the summary before the link receives its click.
+    function closeOutside(event: Event) {
+      const menu = sectionsMenu.current;
+      if (menu?.open && !event.composedPath().includes(menu)) {
+        menu.open = false;
+      }
+    }
+    document.addEventListener("pointerdown", closeOutside, true);
+    document.addEventListener("focusin", closeOutside, true);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside, true);
+      document.removeEventListener("focusin", closeOutside, true);
+    };
+  }, []);
   const [term, set] = useState("");
   const query = term.trim().toLowerCase();
   const matches = districts.filter(
@@ -45,7 +63,19 @@ export default function Navigation({
       ),
   );
   const sections = scenarios
-    ? [["","Overview"],["scenarios","Scenarios"],["electorates","Electorates"],["map","2023 map"],["validation","Model tests"],["methodology","Methodology"],["pendulum","2023 margins"],["simulator","Final-pair simulator"],["sources","Sources & licensing"],["about","About & corrections"]]
+    ? [
+        ["", "Overview"],
+        ["scenarios", "Scenarios"],
+        ["electorates", "Electorates"],
+        ["map", "2023 map"],
+        ...(publicStudy ? [["polls", "Polling average"], ["history", "Forecast history"]] : []),
+        ["validation", "Historical validation"],
+        ["methodology", "Methodology"],
+        ["pendulum", "2023 margins"],
+        ["simulator", "Final-pair simulator"],
+        ["sources", "Sources & licensing"],
+        ["about", "About & corrections"],
+      ]
     : historicalOnly
     ? links.filter(([path]) =>
         [
@@ -124,10 +154,7 @@ export default function Navigation({
       <nav className="wrap" aria-label="Primary">
         {menu.slice(0, 5)}
         <details
-          onBlur={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget))
-              e.currentTarget.open = false;
-          }}
+          ref={sectionsMenu}
           onKeyDown={(e) => {
             if (e.key === "Escape") {
               e.currentTarget.open = false;

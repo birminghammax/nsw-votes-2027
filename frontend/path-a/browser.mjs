@@ -1,14 +1,16 @@
 import { chromium } from "@playwright/test";
 import { existsSync } from "node:fs";
-import { mkdtemp, mkdir, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { start, localRelease, emulate } from "./server.mjs";
-import { root, current } from "./release.mjs";
+import { root as fallback, current } from "./release.mjs";
 import { checkHistory } from "../check-history.mjs";
 import { geometry, ids, example } from "../app/scenarios/contract.ts";
 
 import { pc } from "../app/scenarios/format.ts";
+const root = process.env.SCENARIO_EVIDENCE_DIR || fallback;
 const chrome = existsSync(
   "C:/Program Files/Google/Chrome/Application/chrome.exe",
 )
@@ -80,6 +82,14 @@ async function contracts(app, local) {
   if (!local) {
     const asset = await get(app.path);
     assert.match(asset.headers.get("cache-control"), /immutable/);
+    for (const response of [
+      asset,
+      await get("/maplibre/districts-" + geometry + ".geojson"),
+    ])
+      assert.match(
+        response.headers.get("link") ?? "",
+        /<\/sources>; rel="describedby"/,
+      );
     assert.equal((await asset.json()).version, "fixture-v1");
   } else {
     const key = new URL(app.url).pathname.slice(1);
@@ -235,12 +245,23 @@ async function run(browser, app, local) {
   await page.getByText("Pin as A & compare").click();
   await page.getByText(/Identical settings/).waitFor();
   await controls.nth(2).selectOption("4b");
+  assert.equal(
+    new URL(page.url()).searchParams.get("b"),
+    "full-4b-proportional",
+  );
   await page.getByText("Unpin A").click();
   const presets = page.locator(".presets button");
+  const requests = [];
+  const track = (r) => requests.push(new URL(r.url()).pathname);
+  page.on("request", track);
   await presets.nth(0).click();
   assert.equal(await controls.nth(2).inputValue(), "five");
   await page.getByText("Pin as A & compare").click();
   await presets.nth(1).click();
+  const announcements = page.locator(
+    '.study .sr-only[role="status"][aria-atomic="true"]',
+  );
+  assert.match(await announcements.innerText(), /A pinned. Editing B/);
   assert.equal(await controls.nth(1).inputValue(), "Coalition50");
   assert.equal(new URL(page.url()).searchParams.get("a"), example.b);
   assert.equal(
@@ -249,6 +270,9 @@ async function run(browser, app, local) {
   );
   await presets.nth(2).click();
   assert.ok(await controls.nth(1).isDisabled());
+  assert.match(await announcements.innerText(), /replacement is inactive/);
+  page.off("request", track);
+  assert.deepEqual(requests, [], "Setting changes must remain local");
   await page.getByText("Reset", { exact: true }).click();
   for (const [field, missing] of [
     ["4b", 7],
@@ -432,8 +456,11 @@ async function run(browser, app, local) {
     }
     if (path === "/methodology" && local)
       await page.getByText(/% of the model weight/).waitFor();
-    if (path === "/validation")
-      assert.match(await page.locator("main").innerText(), /331 of 372/);
+    if (path === "/validation") {
+      const validation = await page.locator("main").innerText();
+      assert.match(validation, /Historical validation/);
+      assert.doesNotMatch(validation, /331 of 372|0\.166971|Pass 4b/i);
+    }
     if (local && ["/", "/methodology", "/validation"].includes(path))
       await inspect(page, path.slice(1) || "overview", false);
     if (path === "/") {
@@ -506,6 +533,9 @@ async function zoomCheck(app) {
     console.log("200% Chrome zoom passed");
   } finally {
     await ctx.close();
+    // A temporary Chromium profile can retain tab history and the review key.
+    assert.equal(dirname(resolve(dir)), resolve(root));
+    await rm(dir, { recursive: true, maxRetries: 3 });
   }
 }
 

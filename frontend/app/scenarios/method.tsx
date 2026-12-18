@@ -1,45 +1,69 @@
 import { incumbents } from "./incumbents";
 import Wording from "./wording";
 import type { Source } from "./contract";
+import { publication } from "./source";
+import { Stamp } from "./evidence";
 export default function Method({ mode }: { mode: Source["mode"] }) {
+  const release = publication();
   return (
-    <article className="max-w-3xl">
-      <p className="eyebrow">Methodology · Evidence to 18 December 2026</p>
+    <article className="max-w-3xl" data-forecast={release?.hash}>
+      <p className="eyebrow">Methodology · {release
+        ? <>Polling cutoff <Stamp iso={release.cutoff} /></>
+        : "Evidence to 18 December 2026"}</p>
       <h1>From a statewide question to a district ballot</h1>
       <p className="text-xl">
-        The <a href="/scenarios">scenario explorer</a> asks what could happen
-        under different candidate lists and voting assumptions. We have no basis
-        to assign odds to those assumptions or average them into a forecast.
+        The <a href="/scenarios">Scenario Explorer · Beta</a> gives a separate
+        election-day forecast for each set of assumptions about candidates and
+        voters. We don’t know how likely those assumptions are, so we keep
+        the forecasts separate.
       </p>
       <section>
         <h2>What did pollsters ask?</h2>
+        {release && (
+          <p>
+            The forecast updated on <Stamp iso={release.updated} /> uses{" "}
+            <a href="/sources#polling">{release.sources.length} statewide
+            {release.sources.length === 1 ? " survey" : " surveys"}</a>.
+            A new or corrected eligible poll can change the forecast.
+            A source check alone leaves the previous forecast in place.
+          </p>
+        )}
         <p>
           We model a hypothetical statewide first choice offering all major
-          groups. In the frozen research, only two of five surveys documented a
+          groups. In the original December 2026 study, only two of five surveys documented a
           statewide list including One Nation
-          <Wording mode={mode} />. Wording for the others is unknown. Weight
-          refers to polls, not respondents. We use recorded report dates within
-          120 days of the cutoff and halve weight every 30 days. Some report
-          dates differ from first publication.
+          <Wording mode={mode} />. For the other three we could not verify the
+          wording, local choice list or handling of undecided voters. None
+          establishes what voters would do if a candidate were missing.
         </p>
         <p>
-          For each election-day simulation the frozen Pass 4b model combines
-          statewide shifts and campaign uncertainty with regional and local
-          variation. We balance districts to five statewide groups (Labor,
-          Coalition, Greens, One Nation and the remainder) before removing
-          missing candidates. We weight by 2023 formal votes, so changes in
-          turnout and population can cause errors.
+          We weight each survey by the report date on file within 120 days of
+          the cutoff. Each 30 days of age halves its weight. The original
+          December Resolve and Roy Morgan surveys use later report dates,
+          giving them more influence than their earliest known dates would
+          have given them. Corrections retain the original weighting date.
+          See the <a href="/sources">survey records</a>.
+        </p>
+        <p>
+          For each election-day simulation the model combines statewide shifts
+          and campaign uncertainty with regional and local variation. We balance
+          districts to five statewide groups (Labor, Coalition, Greens, One
+          Nation and the remainder) before removing missing candidates. We
+          weight by 2023 formal votes, so changes in turnout and population can
+          cause errors.
         </p>
       </section>
       <section>
         <h2>Who stands?</h2>
         <p>
-          Other slots largely reflect 2023. One Nation recruitment follows
-          historical variation, with separate options to honour announcements,
-          expand further or contest everywhere. Five additional returning
-          independents can be recognised in existing positions, drawing on prior
-          votes. Intentions may change before nomination. Local breakthroughs,
-          withdrawals and changes of party are particularly hard to model.
+          Our candidate assumptions remain fixed at 18 December 2026.
+          Most slots reflect 2023. One Nation recruitment follows
+          historical variation, with separate options to include announcements
+          known to the study, expand further or contest everywhere. Five
+          additional returning independents can be recognised in existing
+          positions, drawing on prior votes. Intentions may change before
+          nomination. Local breakthroughs, withdrawals and changes of party are
+          particularly hard to model.
         </p>
         <h3>Which sitting independents are recognised?</h3>
         <p>
@@ -73,9 +97,9 @@ export default function Method({ mode }: { mode: Source["mode"] }) {
           </tbody>
         </table>
         <p className="mt-4">
-          Roy Butler’s office confirmed his intention to run again in Barwon.
-          The study does not recognise his return. Jacqui Scruby’s 2024
-          Pittwater by-election win is also missing from its candidate
+          An October 2026 report described Roy Butler’s intention to stand again
+          in Barwon. The study does not recognise his return. Jacqui Scruby’s
+          2024 Pittwater by-election win is also missing from its candidate
           assumptions. Treat those district results with particular caution.{" "}
           <a href="/sources">Evidence and limitations</a>.
         </p>
@@ -104,14 +128,6 @@ export default function Method({ mode }: { mode: Source["mode"] }) {
           <a href="/simulator">illustrative simulator</a> assumes a
           Labor–Coalition final pair.
         </p>
-        <p>
-          In checked Assembly counts from 2019 and 2023, One Nation candidates
-          were excluded at 28 stages. Of 140,141 votes held at those stages,
-          83,811 exhausted (59.8%) and 56,330 moved to continuing candidates.
-          Those piles can include preferences from earlier exclusions. They omit
-          contests without such an exclusion and cannot tell us the first choice
-          of someone facing a different ballot.
-        </p>
       </section>
       <section>
         <h2>How to compare</h2>
@@ -126,9 +142,9 @@ export default function Method({ mode }: { mode: Source["mode"] }) {
         <p>
           Compare corresponding draws to measure how often a winner changes. For
           example, if the same number switch each way, the overall win rates can
-          stay level. Independent totals were too low in previous tests.{" "}
-          <a href="/validation">See the three missed targets</a>. These
-          scenarios have no independent validation.
+          stay level. The separate{" "}
+          <a href="/validation">historical validation</a> does not test these
+          scenarios. They have no independent validation.
         </p>
       </section>
       <a href="/sources">Sources, attribution and limitations</a>

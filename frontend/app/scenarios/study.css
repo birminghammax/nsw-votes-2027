@@ -262,6 +262,7 @@
 .study .choices {
   max-height: 15rem;
   overflow: auto;
+  padding: 0.4rem;
 }
 .study .choices button {
   display: block;
@@ -280,6 +281,7 @@
   text-align: left;
   border: 0;
   padding: 0.3rem 0;
+  outline-offset: -3px;
 }
 .study .scroll thead {
   position: sticky;
@@ -512,6 +514,22 @@
   }
 }
 @media print {
+  body[data-study] header,
+  .study .areas,
+  .study .presets,
+  .study .toolbar,
+  .study .choices,
+  .study .detail label {
+    display: none;
+  }
+  .study .scroll thead {
+    position: static;
+  }
+  .study .scroll button {
+    min-height: 0;
+    color: inherit;
+    text-decoration: none;
+  }
   .study .workspace,
   .study .map-layout {
     display: block;

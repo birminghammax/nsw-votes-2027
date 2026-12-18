@@ -1,4 +1,4 @@
-import type { Study } from "./contract.ts";
+import { example, query, type Study } from "./contract.ts";
 import { pc } from "./format.ts";
 
 // The same field with universal entry gives the balanced vote before
@@ -34,3 +34,29 @@ export function presets(d: Study) {
     ["full-five-proportional", "Universal One Nation"],
   ];
 }
+
+// Derive the public homepage from the same validated runs as the explorer.
+// Keep the full matrices out of the server bundle.
+export function forecastSummary(d: Study) {
+  const a = example.b;
+  const b = presets(d)[1][0];
+  return {
+    link: "/scenarios" + query(d, { a, b }),
+    examples: [a, b].map((id) => {
+      const setting = d.settings[id];
+      const m = d.matrices[setting.matrix];
+      return {
+        id,
+        contests: Math.round(setting.contests),
+        share: pc(coalitionShare(d, id)!),
+        outcomes: [0, 4, 1].map((i) => m.outcomes[i] / d.draws),
+        seats: m.seats.map((mean, i) => ({
+          mean: mean.toFixed(1),
+          low: m.intervals[i][1],
+          high: m.intervals[i][2],
+        })),
+      };
+    }),
+  };
+}
+export type ForecastSummary = ReturnType<typeof forecastSummary>;

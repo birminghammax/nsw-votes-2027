@@ -2,21 +2,24 @@
 import { useEffect, useState } from "react";
 import type { Source } from "./contract";
 
+// Only the protected loopback server installs this adapter.
+declare global {
+  interface Window {
+    nswPrivateReview: {
+      (kind: "study", signal: AbortSignal): Promise<Response>;
+      (kind: "wording"): Promise<string>;
+    };
+  }
+}
+
 export default function Wording({ mode }: { mode: Source["mode"] }) {
   const [label, set] = useState("");
   useEffect(() => {
-    if (mode !== "private") return;
-    fetch("/review-wording", {
-      cache: "no-store",
-      headers: { "X-Review-Key": sessionStorage.getItem("study-key") ?? "" },
-    })
-      .then(async (r) => {
-        if (!r.ok) throw Error();
-        const n = await r.json();
-        if (!Number.isFinite(n) || n < 0 || n > 100) throw Error();
-        set(n.toFixed(1) + "% of the model weight");
-      })
-      .catch(() => set("weight unavailable"));
+    if (mode === "private" && window.nswPrivateReview)
+      window
+        .nswPrivateReview("wording")
+        .then(set)
+        .catch(() => set(""));
   }, [mode]);
-  return label ? " (" + label + ")" : null;
+  return label || null;
 }

@@ -10,6 +10,24 @@ import {
 } from "miniflare";
 import { current, candidate, enable, root } from "./release.mjs";
 
+// Inject only into loopback HTML. Neither the client chunks nor the hosted
+// Worker should know the private endpoints or how a review tab authenticates.
+async function privateReview(kind, signal) {
+  const response = await fetch(
+    kind === "study" ? "/review-data" : "/review-wording",
+    {
+      headers: { "X-Review-Key": sessionStorage.getItem("study-key") ?? "" },
+      cache: "no-store",
+      signal,
+    },
+  );
+  if (kind === "study") return response;
+  if (!response.ok) throw Error();
+  const n = await response.json();
+  if (!Number.isFinite(n) || n < 0 || n > 100) throw Error();
+  return " (" + n.toFixed(1) + "% of the model weight)";
+}
+
 export async function emulate({ script, assets, config }) {
   const worker = new Miniflare(
     convertV4MiniflareOptions({
@@ -118,9 +136,19 @@ export async function start() {
         const v = response.headers.get(name);
         if (v) res.setHeader(name, v);
       }
-      res
-        .writeHead(response.status)
-        .end(Buffer.from(await response.arrayBuffer()));
+      const html = response.headers
+        .get("content-type")
+        ?.startsWith("text/html");
+      const body = html
+        ? (await response.text()).replace(
+            "<head>",
+            () =>
+              "<head><script>window.nswPrivateReview=" +
+              privateReview.toString() +
+              "</script>",
+          )
+        : Buffer.from(await response.arrayBuffer());
+      res.writeHead(response.status).end(body);
     } catch {
       if (!res.headersSent) res.writeHead(503);
       res.end();

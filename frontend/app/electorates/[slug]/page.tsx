@@ -3,6 +3,8 @@ import { getData, historicalOnly } from "../../data";
 import { slug, type Forecast, type Shares } from "../../types";
 import { baseline, historical, incumbent, percent } from "../seat";
 import Atlas from "../../map/atlas";
+import { explorer } from "../../scenarios/source";
+import { example, query, version } from "../../scenarios/contract";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug: key } = await params;
@@ -10,7 +12,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!seat) notFound();
   return {
     title: seat.name + " electorate | NSW Votes 2027",
-    description: "Check candidate, polling, forecast and official result availability for the NSW Assembly district of " + seat.name + ".",
+    description: historicalOnly()
+      ? "Explore the 2023 NSW Assembly election results and boundaries for " + seat.name + "."
+      : "Check candidate, polling, forecast and official result availability for the NSW Assembly district of " + seat.name + ".",
   };
 }
 
@@ -92,6 +96,7 @@ export default async function Profile({
   if (!d) notFound();
   const local = polls.filter((p) => p.district === d.name);
   const archive = historicalOnly();
+  const study = explorer();
   const elected = baseline(d)?.candidates.find((c) => c.elected);
   const margin = historical(d).margin;
   return (
@@ -100,6 +105,13 @@ export default async function Profile({
         <a href="/electorates">Electorates</a> / {d.region ?? "New South Wales"}
       </p>
       <h1>{d.name}</h1>
+      {study?.mode === "public" && (
+        <p>
+          <a href={"/scenarios" + query({ version: study.version ?? version }, { ...example, seat: key }) + "#detail"}>
+            Explore the 2027 forecast for {d.name} →
+          </a>
+        </p>
+      )}
       {archive ? (
         <section>
           <h2>2023 election result</h2>
@@ -226,7 +238,11 @@ export default async function Profile({
                   ))
                 : "No round data recorded."}
             </details>}
-            {r.url && <a href={r.url}>Official source</a>}
+            {r.url && (
+              <a href={r.url} target="_blank" rel="noopener noreferrer">
+                Official source<span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            )}
           </div>
         ))}
       </section>

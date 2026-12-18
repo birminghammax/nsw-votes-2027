@@ -10,6 +10,15 @@
   text-align: center;
 }
 html:has(.study-notice) { scroll-padding-top: 5rem }
+body[data-study="public"] .study-notice {
+  position: static;
+  padding: .65rem 4%;
+  font-weight: normal;
+  text-wrap: pretty;
+}
+.study-notice a { color: inherit; font-weight: bold }
+.study-notice a:focus-visible { outline-color: white }
+body[data-study="public"] .illustration { top: 0 }
 body:not([data-study]) .illustration, body[data-study="fixture"] .illustration {display:none}
 body:has(.study-notice) .illustration {top:3.4rem}
 @media (max-width: 370px) {

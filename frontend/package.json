@@ -6,6 +6,8 @@
     "preview:fixture": "node path-a/server.mjs --fixture",
     "check:scenarios": "node --test tests/scenarios.test.mjs && node path-a/verify.mjs && node path-a/browser.mjs",
     "scenarios:dry-run": "node path-a/dry-run.mjs",
+    "scenarios:package": "node path-a/package.mjs",
+    "scenarios:public-test": "node path-a/public-test.mjs",
     "staging:restore": "node restore-history.mjs",
     "staging:check": "wrangler deploy --dry-run -c wrangler.staging.jsonc --outdir ../.local-data/rehearsal && node tests/staging.mjs",
     "staging:hosted": "node tests/staging.mjs --hosted",
