@@ -1,5 +1,7 @@
 # Private poll intake rehearsal
 
+This document records the original synthetic rehearsal. The [production collector](continuous.md) and [live source register](automatic-sources.md) supersede its offline operating assumptions. The test transport remains isolated.
+
 **Synthetic evidence only.** The three model calls use an invented polling firm and deliberately different test waves. They provide no information about the election. The [offline intake module](../engine/readiness/intake.py) registers no job, reads no production credentials and has no network transport to a live source.
 
 ## Why this is separate

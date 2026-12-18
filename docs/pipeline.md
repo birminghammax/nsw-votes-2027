@@ -1,4 +1,8 @@
-# Autonomous collection and reporting
+# Operations
+
+**The public Path A workflow is [documented here](continuous.md).** It replaces the earlier scheduled publisher. The following notes describe the separate PostgreSQL implementation for research and restoration. Its activation flags no longer control the production schedule.
+
+## Archived PostgreSQL collection and reporting
 
 The workflow and source register start disabled. No hosted database, API account or paid service is needed for the tests. Run the commands in [STATUS.md](../STATUS.md) from the repository root.
 

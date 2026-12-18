@@ -4,7 +4,7 @@ The [TypeScript validator](../frontend/app/scenarios/contract.ts) and [exporter]
 
 | Field | Meaning and units |
 |---|---|
-| schema, version, cutoff | Integer 1, immutable 20261218-v1 or separately bannered fixture-v1, ISO Sydney evidence date 2026-12-18. The fixture uses a synthetic study with the same display date. |
+| schema, version, cutoff | Integer 1. The original 20261218-v1 and separately bannered fixture-v1 have Sydney cutoff 2026-12-18. Automatic releases use YYYYMMDD followed by a hyphen and the first 16 lowercase hexadecimal characters of the study and evidence digest. Their valid ISO cutoff matches the prefix and falls between 18 December 2026 and 13 March 2027 inclusive. |
 | draws, seed | Integers 50,000 and 4713. All counts refer to that many joint elections per setting. |
 | geometry | SHA-256 of the attributed display GeoJSON bytes. Check the served bytes before drawing. |
 | blocs | Ordered Labor, Coalition, Greens, One Nation, Independents, Others. Coalition combines Liberal and Nationals. |
@@ -21,4 +21,6 @@ The [TypeScript validator](../frontend/app/scenarios/contract.ts) and [exporter]
 
 The ignored manifest binds the model lineage, verified report and evidence, archive, source, cutoff, seed, assumptions, reconciliation errors, geometry and aggregate digest. The private loader separately pins the payload. Reconciliation uses five groups, with independents and residual parties combined, and fixed 2023 formal-vote weights before applying the recruitment masks. Earlier NSW exclusions inform later transfers and exhaustion. No fitted replacement fractions, mixtures or interpolation.
 
-Shareable state accepts only v, b, optional a and optional seat. A missing query opens the labelled example. An invalid or retired query requires an explicit reset. Only a separately approved public build at the canonical HTTPS origin can offer copying. The URL is rebuilt from validated fields. Private access keys never enter the query.
+Shareable state accepts only v, b, optional a and optional seat. A missing query opens the labelled example. The production Worker resolves a published version to its archived aggregate. An invalid or retired query requires an explicit reset. Only the public build at the canonical HTTPS origin offers copying. The URL is rebuilt from validated fields. Private access keys never enter the query.
+
+The [live service](continuous.md) returns the hash, version, cutoff, check time, update time, public sources, weighted means, two scenario summaries and the preceding comparison in a separate manifest. The browser verifies the entire snapshot by SHA-256 before interpreting any of its projections.

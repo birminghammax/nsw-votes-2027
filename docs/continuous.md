@@ -1,0 +1,69 @@
+# Operating NSW Votes 2027
+
+The [site](https://nsw-votes-2027.maxfbirmingham.workers.dev/) reads the [current release](https://nsw-votes-2027.maxfbirmingham.workers.dev/forecast.json) from a separate Cloudflare Worker. The [production workflow](https://github.com/birminghammax/nsw-votes-2027/actions/workflows/pipeline.yml) on main runs the [continuous entry point](../engine/continuous/__main__.py). It does not use Neon, the admin queue, the former ENABLE_PIPELINE switch, paid APIs or the draw publisher. Those tools and the historical calibration remain available offline. The old launch decisions apply only to their archived packages.
+
+## Calendar and monitoring
+
+The [NSW Electoral Commission](https://elections.nsw.gov.au/elections/state-elections/2027-nsw-state-election) lists Saturday 13 March 2027, 08:00–18:00. [GitHub cron](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) and the [runner calendar](../engine/continuous/calendar.py) both use Australia/Sydney. These dates fall in daylight saving. The runner accepts a delayed trigger and performs one current scan for missed slots, without backdating any observation.
+
+| Sydney period | Collection | Health and retry |
+|---|---|---|
+| 21 December through January | Mondays at 04:00 | Daily at 03:45 and 04:37 |
+| February | Daily at 04:00 | Daily at 03:45 and 04:37 |
+| 1–12 March | 04:00, 10:00, 16:00, 22:00 | 03:45 and 37 minutes past each collection hour |
+| 13 March | 04:00, 08:00, 12:00, 16:00 | 03:45 and 37 minutes past each collection hour |
+
+### If GitHub cron is late
+
+GitHub can [delay or drop scheduled events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). A [reserve workflow](../.github/workflows/reserve.yml) also books the next slot in advance using a [GitHub environment wait timer](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments#wait-timer). These waits do not occupy a runner. Both paths depend on GitHub Actions. Neither path requires a running local machine. The workflow's initial state is **Waiting** until the timer expires.
+
+The [planner](../engine/continuous/timer.py) reads the public calendar only. It selects the shortest configured wait that reaches the next slot. Once that time arrives, a separate job without a checkout uses its temporary Actions token to request a due-only forecast on main and arm the following slot. Input indices increase through 85, then stop. This run is labelled `workflow_dispatch` by `github-actions[bot]` in the Actions log. The production job serialises both paths, checks the persisted slot and skips an already completed scan. A reserve launch may be several minutes late. The first one is booked for [Monday 21 December at 04:00:24 AEDT](https://github.com/birminghammax/nsw-votes-2027/actions/runs/50347190767).
+
+To diagnose the reserve, check [its runs](https://github.com/birminghammax/nsw-votes-2027/actions/workflows/reserve.yml) and the waiting job's environment. The public repository has empty environments named `nsw-poll-<minutes>m`, one for each value returned by `waits()`. Each uses the indicated wait in minutes with no secrets or reviewers. The one-off `nsw-poll-first` was set to 2,865 minutes at launch. Keep these timers in place until election day. An early wake fails closed. A standalone `probe` uses the one-minute timer and asks for one due-only check without scheduling successors. If the reserve chain has stopped, leave normal cron enabled, run an immediate check to catch up, then arm the next future [calendar index](../frontend/continuous/calendar.json) during the preceding interval. For a late restart, configure a timer matching the remaining whole minutes rounded up before rearming if the nearest available wait would skip the intended slot. Never start another chain while one is waiting.
+
+### Health and recovery
+
+Health runs check the credentials, model digest, manifest, snapshot, disclosure and HTML release identifiers without advancing the survey check time. If one source was unavailable, the next check at least 15 minutes later retries once for that slot. The calendar stops intake and forecast promotion at 18:00 on election day. Weekly verified digests and manual collection receipts go to a separate [public audit branch](https://github.com/birminghammax/nsw-votes-2027/commits/codex/forecast-receipts/). This keeps a public history without committing evidence or allowing the forecast job to write code. It also addresses GitHub’s 60-day inactivity rule. Check the Actions job summary for the digest, date and survey count. Warnings report partial access or quarantines. An all-source failure, invalid publication, lost credentials or failed verification fails the job. No additional email service is configured.
+
+The workflow’s Run workflow action on main performs a genuine immediate check. It first recovers an interrupted publication. Select **Replay the current release without collecting or publishing** for a read-only reconstruction from the encrypted ledger. Routine polling needs no operator action. Review the [source register](automatic-sources.md) before changing an adapter.
+
+The independent [Cloudflare health endpoint](https://nsw-votes-releases.maxfbirmingham.workers.dev/health.json) compares the last confirmed check against the same 86 Sydney slots. The Durable Object alarm checks every 15 minutes until election close. A pending release temporarily brings that alarm forward to protect its five-minute rollback deadline. The endpoint reports HTTP 503 if collection is 90 minutes overdue, the alarm is more than 35 minutes late or no verified forecast exists. A partial check records that at least one source succeeded. The health clock does not count as a polling check. The monitor is independent of GitHub and logs overdue collections even if the Actions scheduler never starts a job. To re-arm a lost alarm, a signed archive client can load the current revision then POST it to `/monitor`. No user-facing endpoint accepts an unsigned write.
+
+## Data and isolation
+
+1. [Intake](../engine/auto_poll/) requests anonymous HTTPS feeds subject to robots rules, bounded sizes, per-host pacing and backoff. It restricts links, pollsters, chamber, scope, populations, methods, dates and decided-voter totals. A report, interview sample and revision have separate identities. An outlet copy counts once. Conflicting waves stay in the encrypted review list. A newer correction for the same identified sample replaces the original with its weighting date preserved. Explicit exclusions of known tracker releases can withdraw them. A missing record alone cannot. Release URLs, reported and publication dates, hashes and methodological fields stay in the ledger.
+2. [Signed requests](../engine/continuous/transport.py) carry a short-lived Ed25519 signature covering path, method, time and body hash. Private revisions are compressed and encrypted with AES-GCM using a separate derived key, a fresh nonce and authenticated revision number. The SQLite-backed Durable Object stores immutable encrypted checkpoints. Each write requires the current revision. Only the private runner holds the key. The forecast service has the corresponding **public** verification key.
+3. A new eligible wave, correction or withdrawal triggers [Path A](../engine/auto_model/). The cohort uses up to 120 days of report dates with a 30-day half-life. A quiet scan leaves all forecast bytes, dates and the fitted cohort intact. A release records the source cutoff, poll sources, five weighted means and actual generation time. Publication dates can differ from model report dates. The 18 December candidate assumptions, prior, optional preferential counts and substitution rules remain fixed. Candidate scenarios remain conditional after the ballot draw.
+4. The runner validates 72 settings with 50,000 simulations each, 93 winners per draw, statewide constraints, entry masks, comparisons and outcomes. The [release service](../frontend/continuous/service.mjs) independently enforces the [closed aggregate contract](path-a-contract.md), December district slots, geometry, dates, election count and version. It derives the homepage examples itself. All public snapshots are addressed by SHA-256. Dated explorer links resolve the corresponding verified version. The [shell](../frontend/continuous/site.mjs) isolates each request so a simultaneous archived link cannot change the current page.
+5. Promotion is conditional on the last pointer and database revision. The runner checks the public URL, snapshot bytes and page markers before confirming. An exception restores the previous pointer and checks it again. A Durable Object alarm and read-time expiry withdraw an unconfirmed candidate after five minutes, including when the runner disappears. Accepted records survive both failed simulations and failed writes. A subsequent attempt resumes the pending work, or incorporates newer evidence in a later slot. Browser and downstream caches can retain copies.
+
+## Recovery and verification
+
+The two repository secrets are PATH_A_INPUTS, the base64 representation of the frozen compressed input, and PATH_A_KEY, the base64 Ed25519 seed. Neither is a Cloudflare account credential. Keep the local protected key backup and original research archive private. Replacing the seed requires re-encrypting the ledger and changing the service verification key together. The input export is generated once by `python -m auto_model.freeze` from the intact original private experiment. Its decompressed hash is pinned in code. The one-time [bootstrap](../engine/continuous/bootstrap.py) refuses to overwrite an existing release.
+
+From the checkout root with the existing local dependencies, verify the site with these commands.
+
+~~~powershell
+.venv/Scripts/python -B -m pytest engine -q
+npm.cmd --prefix db test
+npm.cmd --prefix frontend test
+npm.cmd --prefix frontend run typecheck
+Set-Location frontend
+node continuous/rehearse.mjs
+node continuous/check.mjs --hosted
+~~~
+
+The rehearsal uses an ephemeral key, Miniflare and the local December aggregate. Its simulated updates cannot reach a remote service. The hosted browser check validates the current digest, 72 settings, archived URLs, summaries, source credits, changes, dates, mobile navigation, district map, historical records and access denials. It is read-only. Forecast receipts bind the cohort, cutoff, code digest, numeric input digest, software versions and outputs. Use [replay](../engine/continuous/replay.py) to reconstruct a release from the encrypted ledger using the corresponding code. Matrix counts, intervals, outcomes and all 1,540 paired vectors must agree exactly. Different processors may round continuous shares differently. The read-only replay bounds those differences at 10⁻¹². Each published file must always match its own SHA-256 exactly.
+
+For a code release, use the local TEMP and TMP preparation in [deployment](deployment.md), then run the following from frontend. A routine poll release does none of these build steps.
+
+~~~powershell
+npm.cmd run workers:build
+npm.cmd run staging:restore
+node continuous/prepare.mjs
+node node_modules/wrangler/bin/wrangler.js deploy --dry-run -c wrangler.live.jsonc
+~~~
+
+The preparation checks the historical shell, geometry and pinned December fallback. Use `continuous/wrangler.jsonc` only for changes to the release service. Use `wrangler.live.jsonc` for the website. Test them together using Wrangler local mode and an isolated database before deployment. The server bundle and static fallback do not include research files. If the data service becomes unreachable, the shell explicitly labels the December fallback. Recover a broken website code deployment using the last known healthy Cloudflare version. The pre-automation December version is `c3cd54fe-5311-4210-9304-ff571d0f5274`. Restoring it disconnects live display until the live shell is restored. It leaves the separate database intact.
+
+The $0 operating target uses [standard public GitHub runners](https://docs.github.com/en/billing/concepts/product-billing/github-actions) and [Workers Free SQLite Durable Objects](https://developers.cloudflare.com/durable-objects/platform/pricing/). No paid capacity or third-party delivery service was activated. Check free quotas if traffic grows. Quota exhaustion can interrupt service.
