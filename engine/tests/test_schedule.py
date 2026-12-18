@@ -37,7 +37,7 @@ def test_workflow_guards():
 
     workflow = (Path(__file__).resolve().parents[2] / ".github/workflows/pipeline.yml").read_text(encoding="utf-8")
     assert workflow.count("timezone: Australia/Sydney") == workflow.count("- cron:") == 8
-    for cron in ("0 4 * 12,1 1", "0 4 * 2 *", "0 4,10,16,22 1-12 3 *", "0 4,8,12,16 13 3 *"):
+    for cron in ("0 4 * 1,12 1", "0 4 * 2 *", "0 4,10,16,22 1-12 3 *", "0 4,8,12,16 13 3 *"):
         assert f"- cron: '{cron}'" in workflow
     assert "group: nsw-path-a-2027" in workflow
     assert "cancel-in-progress: false" in workflow

@@ -1,10 +1,10 @@
-name: NSW Votes • Path A
+name: NSW Votes 2027 Path A
 on:
-  workflow_dispatch:
+  workflow_dispatch: {}
   schedule:
     # Sydney civil time. The calendar in Python also checks the year, closed
     # polls, the last successful slot and late or dropped workflow events.
-    - cron: '0 4 * 12,1 1'
+    - cron: '0 4 * 1,12 1'
       timezone: Australia/Sydney
     - cron: '0 4 * 2 *'
       timezone: Australia/Sydney
@@ -13,9 +13,9 @@ on:
     - cron: '0 4,8,12,16 13 3 *'
       timezone: Australia/Sydney
     # Daily preflight and catch-up. A health check never advances evidence.
-    - cron: '45 3 * 12,1,2,3 *'
+    - cron: '45 3 * 1-3,12 *'
       timezone: Australia/Sydney
-    - cron: '37 4 * 12,1,2,3 *'
+    - cron: '37 4 * 1-3,12 *'
       timezone: Australia/Sydney
     - cron: '37 10,16,22 1-12 3 *'
       timezone: Australia/Sydney
