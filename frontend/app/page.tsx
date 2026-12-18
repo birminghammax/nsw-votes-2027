@@ -1,6 +1,7 @@
-import { getData } from "./data";
+import { getData, historicalOnly } from "./data";
 import { colours, pct } from "./forecast/shared";
 import { Countdown } from "./forecast/countdown";
+import { explorer } from "./scenarios/source";
 
 function stamp(iso?: string | null) {
   return iso ? (
@@ -56,6 +57,48 @@ function Chamber() {
   );
 }
 export default async function Home() {
+  if (explorer()) return <>
+    <div className="grid items-center md:grid-cols-[1.25fr_1fr] gap-6">
+      <div>
+        <p className="eyebrow">NSW Legislative Assembly · 18 December 2026</p>
+        <h1>Explore the 2027 NSW election</h1>
+        <p className="text-xl">If One Nation stands in fewer districts, where might those votes go? Compare two sets of assumptions and see which seats change hands.</p>
+        <p>Each example uses 50,000 simulations. We have not estimated how likely the settings are. If no party or coalition reaches 47 seats, who governs remains open.</p>
+        <a className="inline-block bg-accent text-white font-bold no-underline px-5 py-3" href="/scenarios">Explore scenarios →</a>
+      </div>
+      <Chamber />
+    </div>
+    <section><h2>Explore the 2023 results</h2>
+      <p className="flex gap-5 flex-wrap"><a href="/electorates">Find an electorate</a><a href="/map">View the map</a><a href="/pendulum">Compare margins</a></p>
+    </section>
+    <section><h2>How the model performed</h2>
+    <p>Our historical tests underestimated independent wins. <a href="/validation">See all four elections and the three missed targets</a>.</p></section>
+  </>;
+  if (historicalOnly())
+    return (
+      <>
+        <div className="grid items-center md:grid-cols-[1.25fr_1fr] gap-6">
+          <div>
+            <p className="eyebrow">NSW Legislative Assembly</p>
+            <h1>Explore the 2023 election</h1>
+            <p className="text-xl max-w-lg">
+              Find your electorate and see how voters chose their representative.
+              A party or coalition needs 47 of the 93 seats to govern with a majority.
+            </p>
+            <a className="font-bold" href="/electorates">Find an electorate →</a>
+          </div>
+          <Chamber />
+        </div>
+        <section>
+          <h2>Explore the results</h2>
+          <ul className="grid gap-4 md:grid-cols-3">
+            <li><a href="/map">View district boundaries</a></li>
+            <li><a href="/pendulum">Compare winning margins</a></li>
+            <li><a href="/validation">Review historical model tests</a></li>
+          </ul>
+        </section>
+      </>
+    );
   const { checked, fieldwork, forecast: f, history, nowcast } = await getData();
   const prev = history.find(
     (h) =>

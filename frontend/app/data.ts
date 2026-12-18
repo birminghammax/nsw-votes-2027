@@ -45,7 +45,13 @@ export async function closeDatabase() {
   else if (typeof db !== "function") await db?.end();
 }
 type ReadRows = <T>(query: string, args?: unknown[]) => Promise<T[]>;
+// Only the staging entry point installs this public, historical snapshot.
+const snapshot = () => (globalThis as typeof globalThis & {
+  nswHistory?: { data: Data; coverage: { year: string; districts: number }[] };
+}).nswHistory;
+export const historicalOnly = () => Boolean(snapshot());
 async function read<T>(run: (rows: ReadRows) => Promise<T>) {
+  if (snapshot()) throw Error("Database disabled in snapshot mode");
   const db = await (database ??= initialise());
   const work = async (
     query: (q: string, args: unknown[]) => Promise<{ rows: unknown[] }>,
@@ -55,6 +61,14 @@ async function read<T>(run: (rows: ReadRows) => Promise<T>) {
       [],
     );
     await query("SET LOCAL search_path=pg_catalog,votes", []);
+    // Check the same repeatable-read snapshot used by all public queries.
+    if (process.env.STAGING_HISTORY_ONLY === "1") {
+      const { rows } = await query(
+        "select 1 where current_database() <> 'votes_staging' or current_user <> 'votes_read' or exists (select 1 from votes.publications) or exists (select 1 from votes.weekly_reports)",
+        [],
+      );
+      if (rows.length) throw Error("Staging snapshot unavailable");
+    }
     return run(async <T>(q: string, args: unknown[] = []) => {
       const { rows } = await query(
         "select coalesce(json_agg(x),'[]') as items from (" + q + ") x",
@@ -80,6 +94,7 @@ async function read<T>(run: (rows: ReadRows) => Promise<T>) {
 const safe = (url: string | null) =>
   url && /^https?:\/\//i.test(url) ? url : null;
 export const getData = cache(async (): Promise<Data> =>
+  snapshot()?.data ??
   read(async (rows) => {
     const history = await rows<Forecast>(sql.publications);
     const [selection] = await rows<Record<string, string>>(
@@ -149,6 +164,7 @@ export const getData = cache(async (): Promise<Data> =>
   }),
 );
 export const getHistoricalCoverage = () =>
+  snapshot()?.coverage ??
   read((rows) => rows<{ year: string; districts: number }>(sql.historicalCoverage));
 
 export const getBoundaries = () =>
@@ -160,4 +176,5 @@ export const getBoundaries = () =>
       }) as Boundaries,
   );
 export const getDraws = (id: string) =>
+  snapshot() ? Promise.resolve(null) :
   read(async (rows) => (await rows<DrawMatrix>(sql.matrix, [id]))[0] ?? null);

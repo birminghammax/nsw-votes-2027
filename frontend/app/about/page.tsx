@@ -1,3 +1,4 @@
+import { explorer } from "../scenarios/source";
 export const metadata = { title: "About and corrections | NSW Votes 2027" };
 export default function Page() {
   return (
@@ -31,7 +32,11 @@ export default function Page() {
           <a href="/history">forecast history</a>. A later forecast can
           incorporate corrected inputs without rewriting previous estimates.
         </p>
-        <p>A public corrections contact has yet to be designated.</p>
+        <p>
+          To report an error, email{" "}
+          <a href="mailto:maxfbirmingham@gmail.com">maxfbirmingham@gmail.com</a>.
+          {explorer()?.mode==="private" ? "Include the page name, settings and a source. Keep private links and data on this computer." : "Include the page link, what needs correcting and a source we can check."}
+        </p>
       </section>
       <a href="/sources">Data sources and licensing</a>
     </article>

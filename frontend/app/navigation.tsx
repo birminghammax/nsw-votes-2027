@@ -25,8 +25,12 @@ const links = [
 ];
 export default function Navigation({
   districts,
+  historicalOnly = false,
+  scenarios = false,
 }: {
   districts: Pick<District, "name" | "places">[];
+  historicalOnly?: boolean;
+  scenarios?: boolean;
 }) {
   const current = usePathname().split("/")[1];
   const [term, set] = useState("");
@@ -40,7 +44,23 @@ export default function Navigation({
           p.postcode.startsWith(query),
       ),
   );
-  const menu = links.map(([path, label]) => (
+  const sections = scenarios
+    ? [["","Overview"],["scenarios","Scenarios"],["electorates","Electorates"],["map","2023 map"],["validation","Model tests"],["methodology","Methodology"],["pendulum","2023 margins"],["simulator","Final-pair simulator"],["sources","Sources & licensing"],["about","About & corrections"]]
+    : historicalOnly
+    ? links.filter(([path]) =>
+        [
+          "",
+          "map",
+          "pendulum",
+          "electorates",
+          "validation",
+          "sources",
+          "about",
+          "methodology",
+        ].includes(path),
+      )
+    : links;
+  const menu = sections.map(([path, label]) => (
     <a
       key={path}
       aria-current={path === current ? "page" : undefined}
@@ -50,7 +70,7 @@ export default function Navigation({
     </a>
   ));
   return (
-    <header>
+    <header className={scenarios?"with-study":undefined}>
       <div className="wrap mast">
         <a className="brand" href="/">
           <span aria-hidden="true">✓</span> NSW Votes <em>2027</em>
@@ -73,9 +93,15 @@ export default function Navigation({
               if (e.key === "Escape") set("");
             }}
           />
+          <span role="status" className="sr-only">
+            {query &&
+              (matches.length === 1
+                ? "One match. " + matches[0].name
+                : matches.length + " matches.")}
+          </span>
           {query && (
             <div className="matches">
-              <p role="status">
+              <p>
                 {matches.length} matches.{" "}
                 {matches.length > 1 &&
                   "A locality may cross district boundaries. Check your address."}

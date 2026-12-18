@@ -1,3 +1,83 @@
+# Path A.1 local checkpoint
+
+The existing export and freeze passed verification. All four scenario tests, 5,184 paired comparisons and the bundle checks passed. Personal review is pending. Production remains historical.
+
+Private results remain in local working copies. For replay on a fresh checkout, restore the three marked percentages in engine/ballot/report.py from the matching sentences in the private decision report.md (polling mean, normalised share and R1 result, in order). Preserve mixed line endings and verify SHA-256 d4956e2cc361977c940e09f5b25a5a4508df48eb44a5f058578a500a0ad7d00f before use. Keep the original .local-data tree and Python environment.
+
+# Path A private scenario explorer | 19 December 2026
+
+**Ready for local review. Production remains historical.** Run `npm.cmd --prefix frontend run preview:scenarios` from the project root. Verify with `npm.cmd --prefix frontend run check:scenarios`. The [runbook](docs/path-a.md), [aggregate contract](docs/path-a-contract.md) and [rights review](docs/path-a-rights.md) cover the 18 December study, browser checks, release gates and February handover. Private screenshots and receipts stay under ignored `.local-data/path-a/`.
+
+Two deterministic replays matched all 80 archived settings. The explorer offers 72 reconciled configurations, 56 distinct winning-bloc matrices and arbitrary paired comparisons. The private dashboard and illustrative final-pair simulator remain separate. The history-only entry rejects scenario requests. A synthetic release candidate and rollback passed local tests. No approved public snapshot exists.
+
+Passed 277 applicable engine tests, three database and 32 frontend tests. Four publisher-dependent tests were excluded by scope. Type checking, normal and isolated builds, browser, admin, historical and Worker rehearsals, Chrome zoom, automated accessibility and the original inventory checks passed. Human assistive technology review of this experience and hosted free-tier performance verification remain outstanding.
+
+Hold new public historical evaluation and scenarios pending separate rights, editorial, accessibility and budget review. Keep live polling disabled. The research model still misses three historical targets and lacks prospective validation. The frozen model, nominations and future results remain protected. No deployment, remote writes, jobs, paid activity or forecast publication.
+
+# Private ballot comparison | 18 December 2026 snapshot
+
+**Private experiment complete. Model promotion and public release remain withheld.** The [locked comparison](docs/ballot-protocol.md) separated candidate recognition, statewide balancing and alternative first choices. All eight forward controls matched their archived signatures and government summaries. Repeated runs agreed byte for byte. Both announcement removals preserved numerical inputs. The [runbook](docs/ballot-decision.md) documents the one-command replay, tests, evidence requirements and private outputs. The source review found no direct evidence of first choices when a party is absent. Survey reuse, independent nomination checks and prospective validation remain open.
+
+Passed 272 engine tests, dependency and whitespace checks, and the original freeze and inventory verification. No forecast data added to the frontend or Git. No hosted changes, live ingestion, public release or charges.
+
+# Private forecast readiness | 18 December 2026
+
+**Historical site unchanged. Forecast publication and model promotion withheld.** The [locked experiment](docs/readiness-protocol.md) reproduced all 12 frozen Pass 4b prediction signatures. The [results](docs/forecast-readiness.md) show 331/372 correct on the primary seed. Combined Brier improved from .166971 to .166418, still above .165000. Unselected Brier of .147385 narrowly passed on 4713 and missed on both repeats. The 95% intervals still covered only 20/22 totals. The 2011 and 2023 independent misses remain. Two fully exposed One Nation repeats support very limited inference. New-seat error rose. Both announcement tests and all paired allocation checks passed.
+
+Run `.venv/Scripts/python -B engine/private_update.py` for the complete [offline polling rehearsal](docs/readiness-runbook.md). Four synthetic snapshots including an additional file scan replayed exactly. Duplicate, correction, quarantine, forced rollback and private storage checks passed. [DemosAU permissions](docs/private-intake.md) remain unresolved. No live sources, hosted jobs, remote writes, deployment, publication, billing or messages. Prospective nominations and results remain sealed. Score entry before adopting the official ballot.
+
+Passed 266 engine, three database and 28 frontend tests, dependency checks, local build, TypeScript, browser checks with empty and synthetic data, admin checks, whitespace and the original 25-file freeze plus inventory. Outputs stay under Git-ignored `.local-data/readiness/`.
+
+# Historical site live | 18 December 2026
+
+[Production](https://nsw-votes-2027.maxfbirmingham.workers.dev) deployed with `wrangler.history.jsonc` as Worker version `0d3eceef-e789-4265-b77b-5abbdd648ef1`. The final dry-run hash matched the Windows-tested build. The saved recovery bundle is `34faa0ab36993789412191a24d482a7ffabbe81449e414c2383e3ffb08cfa768`. This first production deployment has no earlier production version to restore.
+
+Windows Narrator 10.0.26100.10075 with Chrome 159.0.8154.110 passed the local PC check. Spoken output covered the skip link, main landmark, first heading, Albury match and link, Justin Clancy, 16.33 percentage points, candidate table, map text list and corrections email. The 200% zoom check covered visible focus, keyboard navigation to the map, profile selection and return. Zoom was restored and Narrator stopped. NVDA and Apple VoiceOver remain untested. This is not WCAG certification.
+
+After deployment, the hosted checks passed 19 sections, 93 profiles, historical API and map checks, no forecast, no draw and authentication challenges for the admin routes. The production overview matched the saved snapshot with its corrected source URL. The public corrections link was present. After a transient fetch failure all 54 assets matched byte for byte on retry. No forecast, database credentials, automatic collection or email pipeline was deployed.
+
+# Background research and recovery checks
+
+[Research results](docs/research-checks.md) cover the regional One Nation benchmark, independent winners, three-seed historical calibration and two DemosAU source checks. No forecast changes or polling automation. The historical [local recovery rehearsal](docs/deployment.md#recover-a-historical-build-locally) passed on bundle `34faa0ab36993789412191a24d482a7ffabbe81449e414c2383e3ffb08cfa768` with 54 public assets, 19 sections and 93 profiles. No hosted changes. Physical screen-reader testing remains paused.
+
+# Private One Nation geography check
+
+The [district audit](docs/one-nation-geography.md) reproduced the 2019 and 2023 Pass 4b prediction signatures. In six same-name repeat contests, the prior local result had a mean absolute error of 1.38 percentage points, compared with 3.03 for the frozen model. The sample is small and boundaries changed. Two new diagnostic tests passed. No forecast, screen-reader session or deployment was started.
+
+# Historical accessibility rehearsal and private availability experiment
+
+The updated historical production dry run passed the archive comparison, 19 sections and 93 district pages. The new Worker script SHA-256 is `8ff42e45486384b9ce6fff32791ba6f79e8dfa930477b75430884aa96176e655`. Keyboard navigation, accessibility tree and layout checks include a single search match, the Albury winner and margin, the map's text alternative and the corrections address. The Windows screen-reader session is deferred at the owner's request. No production deployment.
+
+The [candidate availability experiment](docs/availability.md) reconciled all five statewide groups before simulating missing candidates. The test isolates an accounting issue. Replacement choices remain unresolved. All 226 engine tests passed. The experiment is separate from Pass 4b and the live pipeline.
+
+# Historical release rehearsal archive | 18 December 2026
+
+**Publication pending physical assistive technology checks.** The account owner confirmed Workers Free. Cloudflare analytics returned 252 requests and zero errors for the UTC day to the check. Only the staging Worker was present for this project. No new deployment. The production dry-run script SHA-256 was `ba8d812b0bc2dc69a5c7387ba94b02972884bfd910c86c87122c0870b6046e31`.
+
+The [2023 archive](https://pastvtr.elections.nsw.gov.au/SG2301) links directly to the [Commission copyright notice](https://elections.nsw.gov.au/copyright). The build credits the Commission, links CC BY 4.0, identifies modifications and uses the stable results summary. Review covers Commission results and geometry only. The licence excludes personal information and third-party material. No blanket clearance for excluded material or future polling is implied. All 562 candidate rows and 4,701,930 formal votes matched the pinned conversion. The [production checklist](docs/deployment.md#historical-production-checklist) adds keyboard and accessibility tree checks across nine pages, including the text alternative to the map. Actual VoiceOver and NVDA checks remain open.
+
+## Private forecast review
+
+The private dashboard now requires the original Pass 4d manifest and baseline audit alongside the Pass 4b freeze. It checks outcome counts and exposes One Nation poll input, realised primary, candidate coverage and the fraction of infeasible draws. All four scenarios passed the dashboard test.
+
+The [November DemosAU questionnaire, page 2](https://demosau.com/wp-content/uploads/2026/11/DemosAU_NSW_Poll_November_2026_Methodology_Statement.pdf) lists One Nation in the statewide prompt. This cannot establish replacement preferences where no local candidate stands. Do not equate statewide polling with realised votes under limited entry. No model, thresholds, holdouts or published forecasts changed.
+
+# Historical release rehearsal | 18 December 2026
+
+The local historical Worker now opens on 2023 results, limits navigation to historical and reference sections, and displays a historical notice and an approved corrections link. The [rehearsal commands](docs/deployment.md#rehearse-the-historical-release) rebuilt the Worker and restored the pinned historical snapshot. The Cloudflare dry run passed. No release, pipeline activation or hosted configuration change was made.
+
+Both the existing hosted staging site and local candidate passed 19 section pages, 93 district profiles, map and result reconciliation, empty forecast and polling checks, a missing draw and three unauthenticated admin checks. Local Chrome checks covered the overview, electorates, Albury, pendulum and About at four widths, with automated accessibility checks at 360 and 1280 pixels. All 223 engine, 3 database and 26 frontend tests passed, along with TypeScript and Python dependency checks.
+
+Before public rollout confirm source reuse and attribution, physical device and assistive technology checks, and account limits. The [external verification register](docs/acceptance-testing.md#external-verification-register) remains open for live operation. Pass 4c explored candidate continuity only. Pass 4b still misses three development thresholds and needs prospective validation. No 2027 forecast is cleared for publication.
+
+# Private local Pass 4b dashboard
+
+Run `npm.cmd --prefix frontend run preview:4b` from the project root and open the private loopback URL printed for that session. Stop it with Ctrl+C. Requires the original ignored Pass 4b archive and display GeoJSON. The separate read-only server reuses the dashboard stylesheet and seat explorer. It builds in memory without Next.js routes, database access or publication. Keep the URL private.
+
+All 25 freeze hashes matched. Four separate recruitment scenarios reconciled across 93 districts and 50,000 draws each. The historical scenario opens by default. Seat win rates use simulation counts. Tipping counts support ranking, but the archive lacks joint winner draws for conditional paths. Promotion remains withheld.
+
+`npm.cmd --prefix frontend run check:4b` passed Chrome checks at 320, 360 and 1280 pixels, including scenario totals, district selection, the map, seat target, tipping, blocked writes and network isolation. All 14 frontend tests, TypeScript and whitespace checks passed. No deployment or hosted changes.
+
 # Final private research candidate | Pass 4b | 18 December 2026
 
 **Frozen for prospective research. Promotion withheld.** [Verification and freeze record](docs/calibration-v4b.md) confirms exact Stage C reproduction in all 372 contests with five retained parameters. The primary run called 331 correctly and recorded finite raw log loss .35143. Three [original gates](docs/pass4-protocol.md) still fail. Overall Brier was .166971, unselected Brier .148303 and 95% coverage 20/22. Both repeat seeds passed the stability test, though one raised the 95% interval score to 12.77. All four nomination scenarios passed both announcement checks. All 223 engine tests passed. The 2027 holdouts remain prospective. No retuning, forecast publication, deployment or charges. All 25 private archive files stay local and Git-ignored.
@@ -21,6 +101,25 @@
 # Private calibration review | 18 December 2026
 
 [Four historical replays](docs/calibration.md) matched the original scores and both benchmarks. With 2011 as the starting point, the adjusted model improved 2015–2023 Brier from 0.223 to 0.202 and 95% coverage from 11/17 to 14/17. Correct calls fell from 243 to 242 of 279. Independent and minor-party misses remain unresolved. The private experimental 2027 simulation is separate from the original. No deployment or publication. All 190 engine tests passed.
+
+# Cloudflare Free staging | 18 December 2026
+
+[Historical staging site](https://nsw-votes-2027-staging.maxfbirmingham.workers.dev)
+deployed as version `a39db60b-6574-4f09-bfe2-fe085f1f85da`. The staging
+entry point embeds a public historical snapshot. No database or admin
+credentials were uploaded. The map API uses the simplified display geometry.
+The private 2027 forecast stays local. No automatic updates are enabled.
+
+Hosted checks returned 200 on 19 navigation pages and 93 district profiles.
+The overview contained no forecast, nowcast, average, reports or forecast
+history. The forecast API returned null, the sampled draw returned 404,
+and admin and backup requests returned 401.
+
+To rebuild from frontend, run `npm run workers:build`, then in a separate
+local session with the staging read role run `node prepare-staging.mjs`.
+Use a clean deployment session without database credentials for
+`npx wrangler deploy -c wrangler.staging.jsonc --dry-run` and the corresponding
+staging deployment. Confirm Workers Free and repeat privacy checks each time.
 
 # Candidate OPV replay | 18 December 2026
 

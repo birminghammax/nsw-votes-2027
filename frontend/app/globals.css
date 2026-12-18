@@ -1,4 +1,21 @@
 @import "tailwindcss";
+.study-notice {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: #182635;
+  color: white;
+  font: bold .86rem/1.35 Arial;
+  padding: .48rem 4%;
+  text-align: center;
+}
+html:has(.study-notice) { scroll-padding-top: 5rem }
+body:not([data-study]) .illustration, body[data-study="fixture"] .illustration {display:none}
+body:has(.study-notice) .illustration {top:3.4rem}
+@media (max-width: 370px) {
+  .with-study nav > a:nth-child(2) { display:block }
+  .with-study nav > a:first-child { display:none }
+}
 @theme {
   --color-ink: #182635;
   --color-muted: #495c69;

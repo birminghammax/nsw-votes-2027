@@ -13,8 +13,23 @@
 /engine/pass4b.py text eol=lf
 /engine/audit_pass4.py text eol=lf
 /engine/verify_pass4b.py text eol=lf
+/docs/readiness-protocol.md text eol=lf
+/engine/readiness/*.py text eol=lf
+/engine/private_update.py text eol=lf
 
 # These earlier calibration sources contain mixed LF and CRLF bytes.
 /engine/model/calibration.py -text whitespace=cr-at-eol
 /engine/model/swing_calibration.py -text whitespace=cr-at-eol
 /engine/model/third/*.py -text whitespace=cr-at-eol
+
+# Preserve the predeclared ballot protocol and exact private experiment source bytes.
+/docs/ballot-protocol.md text eol=lf
+/engine/ballot/*.py -text whitespace=cr-at-eol
+/engine/ballot_decision.py text eol=lf
+/engine/path_a.py text eol=lf
+/engine/availability.py text eol=lf
+/engine/audit_availability.py text eol=lf
+/engine/audit_geography.py text eol=lf
+/engine/research_checks.py text eol=lf
+/engine/path_a_review.py text eol=lf
+/engine/path_a_handover.py text eol=lf

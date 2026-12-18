@@ -1,7 +1,10 @@
 import text from "./generated.json";
 import { getHistoricalCoverage } from "../data";
+import { explorer } from "../scenarios/source";
+import Evaluation from "../scenarios/evaluation";
 export const metadata = { title: "Historical validation | NSW Votes 2027" };
 export default async function Page() {
+  if (explorer()) return <Evaluation/>;
   const years = text.split(/^## /m).slice(1);
   const fixed = text.includes("Fixed-pair benchmark");
   const coverage = await getHistoricalCoverage();
@@ -16,7 +19,7 @@ export default async function Page() {
       </p>
       <p>
         {fixed
-          ? "The district benchmark keeps pre-election final pairs fixed and compares district variation with uniform swing and equal poll weights. It cannot predict new challengers. Scores use local NSWEC returns for all 93 districts in each year. The candidate model remains unscored."
+          ? "The district benchmark keeps pre-election final pairs fixed and compares district variation with uniform swing and equal poll weights. It cannot predict new challengers. Scores use local NSWEC returns for all 93 districts in each year."
           : "We compare the election-day model with uniform swing and an equally weighted polling average."}{" "}
         Four elections offer limited evidence even with complete records.
       </p>

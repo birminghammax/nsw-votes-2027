@@ -1,0 +1,143 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { fixture } from "../path-a/fixture.mjs";
+import { enable, permission } from "../path-a/release.mjs";
+import {
+  ids,
+  changes,
+  query,
+  readView,
+  publicLink,
+  demoVersion,
+  validate,
+  version,
+} from "../app/scenarios/contract.ts";
+import { leaders, delta } from "../app/scenarios/format.ts";
+
+const names = Array.from({ length: 93 }, (_, i) => "Example " + i);
+const d = fixture(names);
+test("synthetic schema and all aligned comparisons round trip", () => {
+  validate(d, demoVersion, names);
+  assert.equal(ids.length, 72);
+  const pairs = new Set();
+  for (const a of ids)
+    for (const b of ids) {
+      const v = { a, b, seat: d.districts[12].id };
+      assert.deepEqual(readView(d, query(d, v)), v);
+      const i = d.settings[a].matrix,
+        j = d.settings[b].matrix;
+      const p = changes(d, i, j);
+      assert.deepEqual(p, changes(d, j, i));
+      if (i === j) assert.ok(!p.some(Boolean));
+      else pairs.add(p);
+    }
+  assert.equal(pairs.size, 1540);
+  assert.deepEqual(leaders([0, 1, 1, 0, 0, 1]), [1, 2, 5]);
+  assert.equal(delta(0), "0.00");
+});
+test("reject unknown, mixed, incomplete and inconsistent data before rendering", () => {
+  for (const breakIt of [
+    (x) => x.schema++,
+    (x) => x.seed++,
+    (x) => (x.version += "x"),
+    (x) => (x.cutoff = "2026-12-19"),
+    (x) => x.draws--,
+    (x) => (x.geometry = "unknown"),
+    (x) => x.blocs.reverse(),
+    (x) => x.districts.reverse(),
+    (x) => (x.districts[0] = x.districts[1]),
+    (x) => x.districts[12].present.pop(),
+    (x) => (x.settings.original = {}),
+    (x) => delete x.settings[ids[3]],
+    (x) => (x.settings[ids[0]].matrix = 56),
+    (x) => (x.settings[ids[0]].input = null),
+    (x) => (x.settings[ids[1]].recipient = null),
+    (x) => (x.settings[ids[3]].primary[0] = 1),
+    (x) => (x.settings[ids[0]].raw = []),
+    (x) => x.pairs.pop(),
+    (x) => x.pairs[0].pop(),
+    (x) => (x.pairs[0][3] = 50001),
+    (x) => x.pairs[0].fill(0),
+    (x) => x.matrices[0].wins[0][2]++,
+    (x) => x.matrices[0].seats[1]++,
+    (x) => x.matrices[0].intervals[0].reverse().fill(-1),
+    (x) => x.matrices[0].outcomes[1]++,
+    (x) => (x.matrices[0].entry[0] = 0.5),
+    (x) => (x.matrices[0].wins[92] = [0, 0, 0, 50000, 0, 0]),
+  ]) {
+    const copy = structuredClone(d);
+    breakIt(copy);
+    assert.throws(() => validate(copy, demoVersion, names), String(breakIt));
+  }
+  assert.throws(() => validate(d, version, names));
+});
+test("share only canonical live-origin links with validated IDs", () => {
+  const v = { a: ids[6], b: ids[15] },
+    origin = "https://nsw-votes-2027.maxfbirmingham.workers.dev";
+  const link = query(d, v);
+  for (const invalid of [
+    "?b=bad",
+    link + "&b=bad",
+    link + "&token=private",
+    link + "&seat=missing",
+    link + "&seat=",
+    link.replace(v.a, "historical-4b-original"),
+  ])
+    assert.equal(readView(d, invalid), null);
+  const real = { ...d, version };
+  for (const mode of ["private", "fixture"])
+    assert.equal(publicLink(real, v, mode, origin), null);
+  assert.equal(publicLink(d, v, "public", origin), null);
+  for (const bad of [
+    "http://127.0.0.1",
+    origin + "/private",
+    "file://",
+    origin + ".example.com",
+  ])
+    assert.equal(publicLink(real, v, "public", bad), null);
+  assert.equal(
+    publicLink(real, v, "public", origin),
+    origin + "/scenarios" + query(real, v),
+  );
+});
+test("no public decision and no accidental substitution between modes", () => {
+  const shell = { script: "", names, site: "synthetic" };
+  const bytes = Buffer.from(JSON.stringify(d));
+  assert.ok(enable(shell, "fixture", bytes).script.includes("fixture"));
+  for (const mode of ["staging", "private", "public"])
+    assert.throws(() => enable(shell, mode, bytes));
+  assert.throws(() =>
+    enable(shell, "fixture", Buffer.concat([bytes, Buffer.from(" ")])),
+  );
+  const evidence = Object.fromEntries(
+    [
+      "sourcePermissions",
+      "derivedOutputs",
+      "attribution",
+      "editorial",
+      "privacy",
+      "accessibility",
+      "workersFree",
+    ].map((k) => [
+      k,
+      {
+        approved: true,
+        reviewer: "fixture",
+        documentHash: "a".repeat(64),
+        reviewedAt: "2026-12-19",
+      },
+    ]),
+  );
+  const record = {
+    evidence,
+    version,
+    monthlyCost: 0,
+    decision: "approve-public-scenarios",
+    payload: "a",
+    site: "b",
+  };
+  assert.throws(() => permission(record, "a", "b"), /No reviewed/);
+  assert.throws(() => permission(record, "changed", "b"));
+  assert.throws(() => permission({ ...record, monthlyCost: 1 }, "a", "b"));
+  assert.throws(() => permission({ ...record, evidence: {} }, "a", "b"));
+});

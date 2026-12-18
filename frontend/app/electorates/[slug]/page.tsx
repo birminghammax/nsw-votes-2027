@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
-import { getData } from "../../data";
+import { getData, historicalOnly } from "../../data";
 import { slug, type Forecast, type Shares } from "../../types";
-import { incumbent, percent } from "../seat";
+import { baseline, historical, incumbent, percent } from "../seat";
 import Atlas from "../../map/atlas";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
@@ -91,12 +91,28 @@ export default async function Profile({
   const d = districts.find((d) => slug(d.name) === key);
   if (!d) notFound();
   const local = polls.filter((p) => p.district === d.name);
+  const archive = historicalOnly();
+  const elected = baseline(d)?.candidates.find((c) => c.elected);
+  const margin = historical(d).margin;
   return (
     <>
       <p className="eyebrow">
         <a href="/electorates">Electorates</a> / {d.region ?? "New South Wales"}
       </p>
       <h1>{d.name}</h1>
+      {archive ? (
+        <section>
+          <h2>2023 election result</h2>
+          <p>
+            <strong>{elected?.name}</strong> won {d.name}
+            {margin != null && ` with a margin of ${(100 * margin).toFixed(2)} percentage points`}.
+          </p>
+          <p>The margin measures how far the winner finished above 50% of the final two-candidate vote.</p>
+          <a href="/map">Explore the statewide map</a>
+          <Atlas focus={d.name} boundaryDigest={boundaryDigest} />
+        </section>
+      ) : (
+      <>
       <div className="grid gap-6 md:grid-cols-2">
         <div>
           <p>
@@ -153,8 +169,10 @@ export default async function Profile({
           <Model title="Election-day forecast" model={forecast} name={d.name} />
         </div>
       </section>
+      </>
+      )}
       <section>
-        <h2>Official results and preference flows</h2>
+        <h2>{archive ? "Candidate totals" : "Official results and preference flows"}</h2>
         {!d.results.length && (
           <p>No verified final returns matched to these boundaries.</p>
         )}
@@ -197,7 +215,7 @@ export default async function Profile({
                 </tbody>
               </table>
             </div>
-            <details className="py-4">
+            {(!archive || r.transfers.length > 0) && <details className="py-4">
               <summary>Optional preferential transfers</summary>
               {r.transfers.length
                 ? r.transfers.map((t, i) => (
@@ -207,12 +225,12 @@ export default async function Profile({
                     </p>
                   ))
                 : "No round data recorded."}
-            </details>
+            </details>}
             {r.url && <a href={r.url}>Official source</a>}
           </div>
         ))}
       </section>
-      <section>
+      {(!archive || d.census.length > 0) && <section>
         <h2>ABS Census demographics</h2>
         {d.census.length ? (
           d.census.map((c, i) => (
@@ -224,7 +242,7 @@ export default async function Profile({
         ) : (
           <p>No Census figures matched to these boundaries.</p>
         )}
-      </section>
+      </section>}
     </>
   );
 }

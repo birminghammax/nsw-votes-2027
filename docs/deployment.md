@@ -2,6 +2,41 @@
 
 The intended operating budget is $0 per month. This is a setup guide. It does not establish that any service has been provisioned. Check the account's free plan, spending controls, database capacity, outbound traffic, Worker size and CPU limits, runner minutes and API quotas before activation. Stop if setup requires payment, automatic charges or an unapproved subscription. Use isolated staging first. A live release requires closing the [external checks](acceptance-testing.md#external-verification-register).
 
+## Rehearse the historical release
+
+The historical Worker embeds one snapshot. It requires no production database, jobs, mail service or secrets. It shows 2023 results on current district boundaries. The four historical coverage counts refer to the validation archive.
+
+Run from the repository root with dependencies installed and no credentials loaded. OpenNext replaces `frontend/.open-next` during the build. Keep the original snapshot separately in the ignored `.local-data/readiness-history.json` and the display geometry in `.local-data/districts.display.geojson`. The temporary directory override avoids a Windows import failure when the default path contains a hash character.
+
+```powershell
+$env:TEMP = (Resolve-Path .local-data).Path
+$env:TMP = $env:TEMP
+$env:WRANGLER_SEND_METRICS = 'false'
+npm.cmd --prefix frontend run workers:build
+if ($LASTEXITCODE) { throw 'Worker build failed' }
+npm.cmd --prefix frontend run staging:restore
+if ($LASTEXITCODE) { throw 'Snapshot verification failed' }
+npm.cmd --prefix frontend run staging:check -- --browser
+if ($LASTEXITCODE) { throw 'Worker verification failed' }
+```
+
+The restore step accepts only the archived December snapshot and refuses to overwrite an existing file. To create a fresh snapshot instead, run `node prepare-staging.mjs` from frontend in a separate staging read session immediately after the build. Review the resulting data and return to a credential-free shell for the checks.
+
+The check uses Wrangler dry run and a local Worker emulator. It does not publish. Run `npm.cmd --prefix frontend run staging:hosted` separately to check the existing Cloudflare staging URL. This checks historical data and routes independently of the version running there. Verify the new homepage and About contact separately after any authorised rollout. If a release fails, restore the previously recorded Worker version and rerun the hosted checks.
+
+### Historical production checklist
+
+1. Run the build and snapshot steps above, then `.venv/Scripts/python -B frontend/tests/results_archive.py` from the repository root. This requires the archived `.local-data/2023.csv`. Compare all 562 rows, including winners, primary votes, final pair totals and exhaustion.
+2. Run `npm.cmd --prefix frontend run history:check`. This dry run uses the production name and self-reference with a historical snapshot. The regular `wrangler.jsonc` expects a database and is unsuitable for this release.
+3. Run `npm.cmd --prefix frontend run history:review` on the same machine as the browser and screen reader. Open the printed loopback URL. On Windows with NVDA and on an Apple device with VoiceOver, record the build, device, browser, reader version and outcome. With keyboard or touch navigation, check that skipping navigation reaches the main heading, search announces Albury and opens its profile, the results identify the winner and margin, and the map's text list works without a pointer. At 200% zoom check focus visibility, reading order and return navigation. Verify the corrections link without sending mail. Stop with Ctrl+C. The loopback address works only on its host.
+4. Confirm the current Workers Free plan, quota and source review. Resolve any accessibility failures before release. After clearance, from frontend use `npx wrangler deploy -c wrangler.history.jsonc` without database or administration secrets. Record the version and run `npm run history:hosted` immediately. On first launch there is no previous production version to roll back to. If verification fails, disable public access to that Worker and keep staging separate.
+
+### Recover a historical build locally
+
+After a successful production rehearsal, run `npm.cmd --prefix frontend run history:backup`. Keep the printed SHA-256 separately from the saved directory. The command copies the dry-run Worker, production configuration, snapshot, map manifest and public assets into the ignored `.local-data/history-recovery/<digest>` directory. Existing copies are checked without overwriting.
+
+Run `npm.cmd --prefix frontend run history:recover -- <digest>` with the recorded digest. The check rejects changed, missing or extra files before loading the Worker. It uses the saved assets and data, compares the served overview with the archived snapshot allowing for the corrected source URL, then checks the routes. This is a local recovery rehearsal. It still needs the test harness and dependencies. It provides no off-machine backup and does not roll back a Cloudflare deployment.
+
 ## 1. Provision PostgreSQL
 
 Use a private [Supabase connection](https://supabase.com/docs/guides/database/connecting-to-postgres) or [Neon connection](https://neon.com/docs/connect/connect-from-any-app). Choose an endpoint reachable from both Workers and Linux runners with trusted TLS. Use a session connection for administrative operations. Keep the votes schema out of any public data API. Apply [migrations](../db/migrations) 001 through 007 in order as the schema owner on a fresh database. On upgrades apply only missing migrations after taking and rehearsing a backup.

@@ -4,6 +4,8 @@ import { initial, groups, presets, decode, contest, change } from "./scenario";
 export default function Simulator() {
   const [values, set] = useState(initial),
     [url, share] = useState("");
+  const [canShare, allow] = useState(false);
+  useEffect(()=>allow(!document.body.dataset.study),[]);
   useEffect(
     () => set(decode(new URLSearchParams(location.search).get("v"))),
     [],
@@ -35,6 +37,7 @@ export default function Simulator() {
   }
   return (
     <>
+      <div className="demo illustration" role="note">DEMONSTRATION DATA — NOT A REAL ELECTION FORECAST.</div>
       <p className="eyebrow">Hypothetical scenario only</p>
       <h1>Election simulator</h1>
       <p>
@@ -62,14 +65,14 @@ export default function Simulator() {
           </select>
         </label>
         <button onClick={() => update(initial)}>Reset</button>
-        <button
+        {canShare&&<button
           onClick={() => {
             update(values);
             share(location.href);
           }}
         >
           Share scenario
-        </button>
+        </button>}
       </div>
       {url && (
         <label>

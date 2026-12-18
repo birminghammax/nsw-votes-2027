@@ -1,0 +1,18 @@
+{
+  "engine/pipeline/__init__.py": "a43875f5ebb071864b63fc2a1e105c5ac68f1ce295578d0f9b45774d3a848ac5",
+  "engine/pipeline/schedule.py": "5a78ef0903fc58f6ea3935a2050ea6d8fd704166a5eac7d503b52c319dc30200",
+  "engine/private_update.py": "f954f03ebaae01d53e4f9d5b39e23ad6134df718729bdcecdff1f4811d9a77ef",
+  "engine/readiness/__init__.py": "1cffd920be19b31deab67b64652e2aacd4be03fc431ebe0e18393d2957617a63",
+  "engine/readiness/intake.py": "20fea951e1756a1228c99575c334f9f938e186351eec4ad1164b799016605b58",
+  "engine/readiness/lock.py": "94d86de17c7287124f6c390f04c8b2d09f00be9dd0bf2ce2c133842781d47b8d",
+  "engine/readiness/update.py": "0791029b55f4097308cf57e3c13cffe799fca0986149c125ab5199ce9d67ff50",
+  "engine/scrapers/__init__.py": "5b4104e94dd78fbc5a53530f982abc22f58a87ea40f3d6d98d7efc45df83455e",
+  "engine/scrapers/base.py": "52934968ed58a625cb73f3eb1ae353c17105bed749e830349186c58ee7d63413",
+  "engine/scrapers/firms.py": "38901f171ce970087e836dcad34e5ed27d01c66c241e14e3c3f8f0b329e204d1",
+  "engine/scrapers/http.py": "5f2923fad2f4ed0d7ad22fd0430156e25fc9414f0dfa8558dfd31ecb6c08ee84",
+  "engine/scrapers/media.py": "29afe06433f6c483018da2a066c131f3cfaa16a075c5e425f8459e675ee60152",
+  "engine/src/nsw_votes/__init__.py": "2930e6fb0160b9817f2544ca888a901429f46c6bf353bc3dbad19f1137d0b31a",
+  "engine/src/nsw_votes/ingest.py": "66694edfd4f8d346324d8797b272408376d19c7dc27805ec9e6cbc89db8c5e03",
+  "engine/src/nsw_votes/polls.py": "e850f75b0d9caf4b951bd4bcb94334c4365ae8ae17d07077d1445c54681fe1f1",
+  "engine/src/nsw_votes/storage.py": "28e1affc4287f6e58638a09dc96f540b326162950ca2a2a1c847a2b0fd0b1e9c"
+}

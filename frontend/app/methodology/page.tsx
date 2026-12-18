@@ -1,5 +1,9 @@
+import { explorer } from "../scenarios/source";
+import Method from "../scenarios/method";
 export const metadata = { title: "Methodology | NSW Votes 2027" };
 export default function Page() {
+  const study=explorer();
+  if(study)return <Method mode={study.mode}/>;
   return (
     <article className="max-w-3xl">
       <p className="eyebrow">NSW Legislative Assembly</p>

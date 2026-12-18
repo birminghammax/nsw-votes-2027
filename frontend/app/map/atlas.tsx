@@ -212,7 +212,7 @@ export default function Atlas(props: Options) {
           <small>
             Boundaries © State of New South Wales through NSW Electoral Commission, 2018.{" "}
             <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
-            {" "}Adapted for display. <a href="/api/boundaries">Full-resolution GeoJSON</a>
+            {" "}Adapted for display. <a href="/api/boundaries">District boundaries (GeoJSON)</a>
           </small>
         </>
       )}

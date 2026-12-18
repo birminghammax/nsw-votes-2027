@@ -1,0 +1,403 @@
+.study {
+  --muted: var(--color-muted);
+  --line: 1px solid var(--color-rule);
+  --pale: #edf5f4;
+}
+.study .eyebrow,
+.study > .fine {
+  max-width: none;
+}
+.study .jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  font-weight: bold;
+  font-size: 0.95rem;
+}
+.study .jump a {
+  display: inline-block;
+  padding: 0.35rem 0;
+}
+.study .jump + .toolbar {
+  margin-top: 0.8rem;
+}
+.study .coverage td {
+  min-width: 5.5em;
+  overflow-wrap: normal;
+}
+.study .detail input::placeholder {
+  color: var(--muted);
+}
+.study .scroll button {
+  scroll-margin-top: 6rem;
+}
+.study .assumptions select {
+  padding-inline: 0.45rem;
+}
+.study .map-layout .areas + .fine {
+  min-height: 2.9em;
+}
+.study .assumptions a[href="#results"] {
+  display: none;
+}
+.study h1 {
+  font-size: clamp(2.12rem, 4.65vw, 4.25rem);
+  margin-bottom: 0.32em;
+}
+.study .intro {
+  font:
+    clamp(1.1rem, 1.75vw, 1.38rem)/1.45 Georgia,
+    serif;
+  max-width: 85ch;
+  margin-bottom: 0.65em;
+}
+.study .fine,
+.study small,
+.study .assumptions p {
+  font-size: 0.94rem;
+  line-height: 1.45;
+  color: var(--muted);
+  margin: 0.65rem 0 1rem;
+}
+.study small {
+  display: block;
+  margin: 0;
+  font-size: 0.9em;
+}
+.study .toolbar,
+.study .toolbar > div,
+.study .areas,
+.study .legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.study .toolbar {
+  border-top: 2px solid;
+  border-bottom: var(--line);
+  padding: 0.85rem 0;
+  justify-content: space-between;
+  margin: 1.5rem 0;
+}
+.study .toolbar > b {
+  font:
+    bold 1.4rem Georgia,
+    serif;
+}
+.study .primary {
+  background: var(--color-accent);
+  color: white;
+  border-color: var(--color-accent);
+}
+.study .primary:hover {
+  background: #123e3d;
+}
+.study .pin,
+.study .insight {
+  padding: 0.9rem 1rem;
+  border-left: 4px solid var(--color-accent);
+  background: var(--pale);
+  margin-bottom: 1.35rem;
+}
+.study .pin b {
+  display: inline-block;
+  min-width: 7rem;
+}
+.study .workspace,
+.study .map-layout {
+  display: grid;
+  gap: clamp(1.6rem, 4vw, 3.8rem);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+.study .assumptions,
+.study .detail {
+  background: var(--color-wash);
+  padding: clamp(1rem, 2vw, 1.65rem);
+}
+.study .assumptions h2 {
+  font-size: 1.55rem;
+}
+.study label {
+  display: block;
+  font-weight: bold;
+}
+.study select,
+.study input {
+  font-size: 1rem;
+  font-weight: 400;
+}
+.study .assumptions select,
+.study .detail input {
+  display: block;
+  width: 100%;
+  margin-top: 0.25rem;
+}
+.study .assumptions details {
+  margin-bottom: 0.9rem;
+}
+.study .assumptions summary {
+  min-height: 2rem;
+}
+.study .assumptions p strong {
+  color: var(--color-ink);
+}
+.study table {
+  line-height: 1.35;
+  font-size: 1rem;
+}
+.study th,
+.study td {
+  padding: 0.68rem 0.5rem;
+  vertical-align: middle;
+  text-align: right;
+}
+.study th:first-child {
+  text-align: left;
+}
+.study th {
+  background: none;
+}
+.study thead th {
+  font-size: 0.88em;
+  color: var(--muted);
+  border-bottom: 1px solid var(--color-ink);
+}
+.study .odds td {
+  font-size: 1.16rem;
+}
+.study .odds th:first-child {
+  width: 46%;
+  padding-left: 0;
+}
+.study .track {
+  display: block;
+  width: 100%;
+  background: #e9eff1;
+  margin-top: 0.35rem;
+}
+.study .track i {
+  height: 6px;
+  display: block;
+}
+.study .track i:not(:last-child) {
+  opacity: 0.55;
+  border-bottom: 1px solid white;
+}
+.study .key {
+  display: inline-block;
+  width: 0.85rem;
+  height: 0.85rem;
+  margin-right: 0.45rem;
+  vertical-align: baseline;
+}
+.study .strips {
+  position: relative;
+  padding-top: 2rem;
+  margin: 1rem 0 1rem 1.5rem;
+}
+.study .strips b {
+  position: absolute;
+  left: 50.5376%;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.study .strips strong {
+  position: absolute;
+  left: -1.5rem;
+}
+.study .strip {
+  display: flex;
+  height: 2rem;
+  position: relative;
+  margin-bottom: 0.5rem;
+}
+.study .strip:before,
+.study .strip:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to right,
+    white 0 1px,
+    transparent 1px calc(100% / 93)
+  );
+}
+.study .strip:after {
+  background: var(--color-ink);
+  width: 3px;
+  left: 50.5376%;
+  inset-block: -0.4rem;
+  box-shadow: 0 0 0 1px white;
+}
+.study .district-map {
+  width: 100%;
+  overflow: hidden;
+  background: #f2f6f8;
+  display: block;
+}
+.study .district-map path {
+  cursor: pointer;
+}
+.study .legend {
+  font-size: 0.88rem;
+  margin: 1rem 0;
+  column-gap: 1rem;
+}
+.study .detail h3 {
+  font-size: 1.8rem;
+  margin-top: 1.2rem;
+}
+.study .detail table {
+  font-size: 0.89rem;
+}
+.study .detail td,
+.study .detail th {
+  padding: 0.65rem 0.2rem;
+}
+.study .choices {
+  max-height: 15rem;
+  overflow: auto;
+}
+.study .choices button {
+  display: block;
+  text-align: left;
+  width: 100%;
+}
+.study .scroll {
+  max-height: 32rem;
+  overflow: auto;
+  margin-bottom: 2rem;
+}
+.study .scroll th button {
+  background: none;
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-align: left;
+  border: 0;
+  padding: 0.3rem 0;
+}
+.study .scroll thead {
+  position: sticky;
+  top: 0;
+  background: var(--color-wash);
+}
+.study .scroll tr:focus-within,
+.study .scroll tr:hover {
+  background: var(--pale);
+}
+@media (min-width: 850px) {
+  .study .workspace {
+    grid-template-columns: minmax(19rem, 0.78fr) minmax(0, 1.4fr);
+  }
+  .study .map-layout {
+    grid-template-columns: minmax(0, 1.25fr) minmax(22rem, 1fr);
+    gap: 1.7rem;
+  }
+}
+@media (max-width: 600px) {
+  .study .jump {
+    font-size: 0.88rem;
+    gap: 0.45rem 0.9rem;
+  }
+  .study .coverage td {
+    width: 25%;
+  }
+  .study .assumptions a[href="#results"] {
+    display: inline-block;
+  }
+  .study .fine,
+  .study .assumptions p {
+    font-size: 0.9rem;
+  }
+  .study .assumptions select {
+    padding-inline: 0.15rem;
+  }
+  .study .assumptions {
+    padding: 0.9rem;
+  }
+  .study .detail th:first-child {
+    overflow-wrap: normal;
+  }
+  .study table,
+  .study .odds td {
+    font-size: 0.86rem;
+  }
+  .study td,
+  .study th {
+    padding: 0.7rem 0.16rem;
+  }
+  .study .odds th:first-child {
+    width: auto;
+  }
+  .study .pin b {
+    display: block;
+  }
+  .study .pin b:nth-of-type(2) {
+    margin-top: 0.65rem;
+  }
+  .study .toolbar button,
+  .study .areas button {
+    font-size: 0.91rem;
+    padding-inline: 0.6rem;
+  }
+  .study .detail {
+    padding: 0.75rem;
+  }
+  .study .seats tbody th,
+  .study .scroll tbody th {
+    display: block;
+    grid-column: 1/-1;
+    border: 0;
+  }
+  .study .seats tbody th small {
+    display: inline;
+  }
+  .study .seats tr,
+  .study .scroll tr {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr 1fr 1fr;
+  }
+  .study .scroll tr {
+    grid-template-columns: 1.45fr 1fr;
+  }
+  .study .scroll tr:has(> :nth-child(4)) {
+    grid-template-columns: 1.45fr 1fr 1fr;
+  }
+  .study .seats td,
+  .study .scroll td {
+    padding-top: 0.1rem;
+  }
+  .study .seats thead th:first-child,
+  .study .scroll thead th:first-child {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .study .seats th:nth-child(2),
+  .study .seats td:nth-child(2),
+  .study .scroll th:nth-child(2),
+  .study .scroll td:nth-child(2) {
+    text-align: left;
+  }
+}
+@media (max-width: 420px) {
+  .study .detail table,
+  .study .odds:has(th:nth-child(4)) {
+    font-size: 0.79rem;
+  }
+  .study .odds:has(th:nth-child(4)) td {
+    font-size: inherit;
+  }
+  .study .odds th,
+  .study .odds td,
+  .study .detail td,
+  .study .detail th {
+    padding-inline: 0.12rem;
+  }
+  .study .odds td,
+  .study .detail td {
+    white-space: nowrap;
+  }
+}

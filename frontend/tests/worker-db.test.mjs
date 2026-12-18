@@ -29,3 +29,24 @@ test("hosted reads await shutdown even after a query failure", async (t) => {
   assert.deepEqual(events, ["rollback", "closed", "rollback", "closed"]);
   assert.equal(clients.size, 2);
 });
+
+test("history-only staging rejects unsafe snapshots before reading data", async (t) => {
+  process.env.REQUIRE_DATABASE = "1";
+  process.env.DATABASE_URL = "postgres://test@localhost/fixture";
+  process.env.STAGING_HISTORY_ONLY = "1";
+  t.after(async () => {
+    delete process.env.STAGING_HISTORY_ONLY;
+    await closeDatabase();
+  });
+  const queries = [];
+  t.mock.method(Client.prototype, "connect", async () => {});
+  t.mock.method(Client.prototype, "end", async () => {});
+  t.mock.method(Client.prototype, "query", async (sql) => {
+    queries.push(sql);
+    return { rows: [{}] };
+  });
+  await assert.rejects(getHistoricalCoverage(), /Staging snapshot unavailable/);
+  assert.match(queries[1], /REPEATABLE READ, READ ONLY/);
+  assert.match(queries[3], /votes_staging.*votes_read.*votes\.publications.*votes\.weekly_reports/);
+  assert.deepEqual(queries.slice(4), ["ROLLBACK"]);
+});
