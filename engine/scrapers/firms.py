@@ -180,6 +180,12 @@ class RedBridge(Firm):
 class DemosAU(Firm):
     aliases = ("Demos AU",)
 
+    def extract(self, document):
+        if self.config.get("parser") == "demosau-nsw-v1":
+            from .demosau import read_chart
+            return [read_chart(document)]
+        return super().extract(document)
+
 
 class Resolve(Firm):
     aliases = ("Resolve Strategic",)

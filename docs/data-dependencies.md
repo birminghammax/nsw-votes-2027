@@ -89,6 +89,32 @@ The reader joins the geographic workbook to G01 and G02 by SED code and omits tw
 
 **Do not join by name to 2027.** The [ABS geography history](https://www.abs.gov.au/statistics/standards/australian-statistical-geography-standard-asgs/edition-3-july-2021-june-2026/non-abs-structures/state-electoral-divisions) describes NSW changes in the 2022 release. Keep ABS-SED-2021 separate until a reviewed correspondence or new tabulation is available. Medians cannot be reconstructed by averaging district medians.
 
+## DemosAU NSW chart review
+
+The optional `demosau-nsw-v1` parser reads the embedded JSON in the NSW
+interactive chart. For an authorised local HTML copy, use the engine
+environment from the repository root. The URL is a citation only.
+
+```powershell
+python -m scrapers.demosau .local-data/chart.html --url https://demosau.com/wp-content/uploads/DemosAU/nsw-poll-nov-2026.html
+python -m pytest engine/tests/test_demosau.py -q
+```
+
+The command prints one provisional poll without fetching pages, executing
+scripts or writing to a database. It compares statewide party percentages
+and two-party estimates with separate chart summaries. Undecided respondents
+are reported separately. Legislative Council and subgroup results are ignored.
+PDFs, press releases and other chart formats need separate review.
+
+Check the release and methodology for sample, mode, population, preference
+flows and publication time. Never substitute fieldwork end or midnight for
+an unknown timestamp. The wave key is local to this adapter and uses
+fieldwork dates. Reconcile date corrections manually. Do not enable scheduled
+collection or publish records based on this test. No explicit permission for
+those uses was found in the reviewed [release](https://demosau.com/news/minns-labor-retains-edge-despite-softening-primary/),
+[methodology](https://demosau.com/wp-content/uploads/2026/11/DemosAU_NSW_Poll_November_2026_Methodology_Statement.pdf)
+or [privacy policy](https://demosau.com/website-privacy-policy/).
+
 ## Poll transcription
 
 Run `& $python -m nsw_votes.ingest poll .local-data/poll.json --source $outlet --reviewer $reviewer` for one authorised UTF-8 JSON object. Use the registered reporting outlet as source and the actual survey firm as pollster. Retain the same pollster-issued wave_id on corrections. Do not generate a new ID per outlet.
