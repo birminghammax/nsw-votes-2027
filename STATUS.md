@@ -1,4 +1,23 @@
-# Milestone 2 complete · 18 December 2026
+# Milestone 3 · 18 December 2026
+
+The [statistical engine](docs/statistical-engine.md) is implemented locally in engine/model. It produces separate polling averages, nowcasts and election-day simulations with NSW OPV, conditional Road to 47 calculations, tipping frequencies and replay manifests. Milestone 4 has not started. No real forecast was generated, no services activated and no data published.
+
+**Historical validation remains unscored.** The [backtest report](docs/backtest-results.md) records missing frozen inputs and official returns for 2011, 2015, 2019 and 2023. No verified polls, reviewed transfer matrices or historical Assembly returns are available locally. The aggregate model and its default parameters are uncalibrated. Reviewed snapshot preparation, including dated evidence and boundary correspondence, remains a manual dependency.
+
+## Milestone 3 verification
+
+The editable package installed with Python 3.15 and NumPy 2.5.5. All 41 Python tests and 3 database tests passed. Synthetic tests exercised all four years and both baselines, scoring, cut-offs, reproducibility, OPV, majority reconciliation, conditional paths and archive replay inputs. A local 50,000-draw run with 93 four-candidate seats took 1.36 seconds including the summary. GitHub Actions runtime has not been measured. Dependency and whitespace checks passed.
+
+```powershell
+.venv\Scripts\python -m pip install -e './engine[test]'
+.venv\Scripts\python -m model.backtest
+.venv\Scripts\python -m pytest engine -qs
+npm.cmd --prefix db test
+.venv\Scripts\python -m pip check
+git diff --check
+```
+
+## Milestone 2 archive · 18 December 2026
 
 Data Foundation & Validation is complete locally. Milestone 3 has not started. No hosting, billing, scheduled scraping or forecasting was activated.
 
