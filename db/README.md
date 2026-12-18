@@ -1,0 +1,9 @@
+# Database contract
+
+Apply migrations once, in filename order, to an empty PostgreSQL 15+ database as schema owner. Each file is transactional. Use a migration ledger in deployment and a clean database for tests. From this directory run `npm ci` then `npm test` for disposable PGlite PostgreSQL tests. No connection string is used.
+
+- All objects live in `votes`. Times are absolute timestamps, election and fieldwork dates are local dates. Only the current boundary vintage and verified election parameters are seeded. Sources start disabled. Earlier district lists and all observations require separate ingestion.
+- Use fractions, not percentage points. Poll estimates map metric → response identifier → fraction or null, with signed net approval. Keep denominators and wording in questions. A revision starts at 1. Every subsequent revision references its predecessor. Append a review per decision. No review means ineligible.
+- Name independent candidates individually in win probabilities. Store two-candidate pair frequencies and conditional margins separately. Retain per-draw allocations outside PostgreSQL. The database checks aggregate totals and coverage. The publisher must verify the actual object, individual draws, input vintage, metric definitions and current reviews before sealing a snapshot.
+- Write each run and its children in a single transaction under a single publishing writer. Insert the publication last. Polling averages need eligible observations. Seat projections also require a simulation and all districts. Council contests can store candidates and counts, but Assembly publication rules exclude them. A future Council model requires separate outcome rules.
+- Keep the owner role out of the application. Grant only necessary SELECT and INSERT rights, sequence usage and narrowly scoped register updates. Audit administrative changes in the same transaction. Never grant schema creation, trigger management or TRUNCATE to runtime roles.
