@@ -1,3 +1,4 @@
+import { incumbents, unmatched } from "./incumbents";
 import { useEffect, useMemo, useState } from "react";
 import { geoIdentity, geoPath } from "d3";
 import { type Matrix, type Study, blocs, N } from "./contract";
@@ -54,12 +55,14 @@ const nameOf = (v: number[]) =>
     .map((i) => blocs[i])
     .join(" / ") + (leaders(v).length > 1 ? " (tie)" : "");
 const winner = (v: number[]) => nameOf(v) + " · " + pc(Math.max(...v) / N);
-const rate = (n: number) => pc(n / N, 3);
+const rate = (n: number) => pc(n / N);
 export default function Districts({
   d,
   a,
   b,
   pair,
+  field,
+  pinnedField,
   seat,
   select,
 }: {
@@ -67,6 +70,8 @@ export default function Districts({
   a: Matrix | null;
   b: Matrix;
   pair: number[] | null;
+  field: string;
+  pinnedField?: string;
   seat?: string;
   select: (seat: string) => void;
 }) {
@@ -96,6 +101,13 @@ export default function Districts({
   }, [term, rank, reverse, b, pair, districts]);
   const idx = districts.findIndex((x) => x.id === seat);
   const current = idx < 0 ? null : districts[idx];
+  const mp = current && incumbents[current.name];
+  const summary = (i: number) => {
+    const name = districts[i].name;
+    return unmatched(name, field)
+      ? incumbents[name].name + " not individually modelled"
+      : winner(b.wins[i]);
+  };
   function pick(i: number) {
     select(districts[i].id);
     find("");
@@ -110,6 +122,11 @@ export default function Districts({
           ? "Ranked by how often the winning bloc changes between A and B in the same 50,000 paired runs. A switch in one direction can cancel a switch in the other when comparing win rates."
           : "Pin your settings and make a change to rank districts by sensitivity. The map shows the most frequent winning bloc under your settings."}
       </p>
+      <p className="caution">
+        Hatching marks seats where the model does not recognise the sitting
+        independent by name, including Barwon and Pittwater. Select a district
+        to see the simulated results and what they leave out.
+      </p>
       <div className="map-layout">
         <div>
           <div className="areas">
@@ -122,7 +139,7 @@ export default function Districts({
           <p className="fine">
             {pair ? "B · " : ""}Most frequent winning bloc
             {hover !== undefined &&
-              " · " + districts[hover].name + " — " + winner(b.wins[hover])}
+              " · " + districts[hover].name + " — " + summary(hover)}
           </p>
           {paths ? (
             <svg
@@ -139,12 +156,39 @@ export default function Districts({
               }
               onMouseLeave={() => show(undefined)}
             >
+              <defs>
+                <pattern
+                  id="unmatched"
+                  width="5"
+                  height="5"
+                  patternUnits="userSpaceOnUse"
+                  patternTransform={
+                    "rotate(45) scale(" + [1, 0.08, 0.03, 1.3][zoom] + ")"
+                  }
+                >
+                  <rect width="5" height="5" fill="#eef1f3" />
+                  <line
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="5"
+                    stroke="#586471"
+                    strokeWidth="2"
+                  />
+                </pattern>
+              </defs>
               {paths.map(({ name, path }, i) => {
                 const ids = leaders(b.wins[i]);
                 return (
                   <path
                     key={name}
-                    fill={ids.length === 1 ? colours[ids[0]] : "#ede3b7"}
+                    fill={
+                      unmatched(name, field)
+                        ? "url(#unmatched)"
+                        : ids.length === 1
+                          ? colours[ids[0]]
+                          : "#ede3b7"
+                    }
                     stroke="white"
                     vectorEffect="non-scaling-stroke"
                     strokeWidth={zoom ? 1.4 : 0.65}
@@ -152,7 +196,7 @@ export default function Districts({
                     onClick={() => pick(i)}
                     onMouseEnter={() => show(i)}
                   >
-                    <title>{name + " · " + winner(b.wins[i])}</title>
+                    <title>{name + " · " + summary(i)}</title>
                   </path>
                 );
               })}
@@ -190,10 +234,14 @@ export default function Districts({
                 {s}
               </span>
             ))}
+            <span>
+              <i className="key hatch" />
+              Sitting independent not recognised
+            </span>
           </div>
           <p className="fine">
-            Simplified boundaries © State of New South Wales through NSW
-            Electoral Commission, 2018.{" "}
+            2021 redistribution, first used in 2023. Simplified boundaries ©
+            State of New South Wales through NSW Electoral Commission, 2018.{" "}
             <a href="/sources">Changes and CC BY 4.0</a>
           </p>
         </div>
@@ -224,6 +272,41 @@ export default function Districts({
           {current ? (
             <>
               <h3 aria-live="polite">{current.name}</h3>
+              {mp && (
+                <div className="caution">
+                  <b>{mp.name} · Sitting independent</b>
+                  {current.name === "Barwon" && (
+                    <p>
+                      Butler’s office confirmed he intends to stand again.
+                      Neither setting uses his 2023 win to model him as a
+                      returning MP.
+                    </p>
+                  )}
+                  {current.name === "Pittwater" && (
+                    <p>
+                      Scruby won the 2024 by-election. Neither setting accounts
+                      for that win.
+                    </p>
+                  )}
+                  <p>
+                    {pinnedField && (
+                      <>
+                        A ·{" "}
+                        {unmatched(current.name, pinnedField)
+                          ? "Unnamed"
+                          : "Past result used"}
+                        <br />B ·{" "}
+                      </>
+                    )}
+                    {unmatched(current.name, field)
+                      ? "Unnamed"
+                      : "Past result used"}
+                    . These figures combine independents and do not estimate{" "}
+                    {mp.name}’s personal chances.
+                  </p>
+                  <a href="/methodology">How sitting MPs are treated</a>
+                </div>
+              )}
               <p>
                 {a && (
                   <>
@@ -268,7 +351,6 @@ export default function Districts({
                           <td>
                             {delta(
                               ((b.wins[idx][i] - a.wins[idx][i]) / N) * 100,
-                              3,
                             )}
                           </td>
                         )}
@@ -346,7 +428,22 @@ export default function Districts({
                   </button>
                 </th>
                 <td>
-                  {a && <small>A · {winner(a.wins[i])}</small>}
+                  {a && (
+                    <small>
+                      A ·{" "}
+                      {pinnedField &&
+                        unmatched(districts[i].name, pinnedField) &&
+                        "MP unnamed · "}
+                      {winner(a.wins[i])}
+                    </small>
+                  )}
+                  {unmatched(districts[i].name, field) && (
+                    <small className="omission">
+                      {a && "B · "}
+                      {incumbents[districts[i].name].name} not individually
+                      modelled
+                    </small>
+                  )}
                   {a && "B · "}
                   {winner(b.wins[i])}
                 </td>

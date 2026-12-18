@@ -20,6 +20,8 @@ import {
   type Matrix,
 } from "./contract";
 import { pc, delta, colours, leaders, checkedJSON } from "./format";
+import { choiceLabel, coalitionShare, presets } from "./choices";
+import { incumbents } from "./incumbents";
 import Districts from "./districts";
 
 const outcomes = [
@@ -39,10 +41,10 @@ const descriptions: Record<string, string> = {
     "Keep announced candidates and move remaining entry rates halfway towards full coverage.",
   full: "Every district has a One Nation candidate in every run.",
 };
-const title = (id: string) =>
+const title = (d: Study, id: string) =>
   id
     .split("-")
-    .map((part, i) => labels[i][part])
+    .map((part, i) => (i === 2 ? choiceLabel(d, id) : labels[i][part]))
     .join(" · ");
 const most = (m: Matrix) =>
   leaders(m.outcomes)
@@ -76,7 +78,7 @@ function comparison(a: Matrix, b: Matrix) {
       " frequency " +
       (diff[k] > 0 ? "rises" : "falls") +
       " by " +
-      pc(Math.abs(diff[k]) / N, 3).replace("%", "") +
+      pc(Math.abs(diff[k]) / N).replace("%", "") +
       " percentage points."
     );
   const seats = b.seats.map((v, i) => v - a.seats[i]),
@@ -198,20 +200,35 @@ function Reader({ d, mode }: { d: Study; mode: Source["mode"] }) {
   const link = publicLink(d, v, mode, location.origin);
   const edit = (i: number, value: string) =>
     go({ ...v, b: [m, f, r].map((p, j) => (i === j ? value : p)).join("-") });
-  const directed = r.replace(/[0-9]/g, "");
+  const directed = r.startsWith("Coalition") ? "the Coalition" : "Labor";
+  const fraction = Number(r.replace(/\D/g, ""));
   const changed = v.a
     ?.split("-")
     .flatMap((p, i) =>
-      p === [m, f, r][i]
+      p === [m, f, r][i] ||
+      (i === 2 && m === "full" && v.a?.startsWith("full-"))
         ? []
-        : [["coverage", "recognition", "first choices"][i]],
+        : [["coverage", "sitting independents", "first choices"][i]],
     )
     .join(", ");
   const insight = a ? comparison(a, b) : "";
+  const coverageCells = (id: string) => {
+    const setting = d.settings[id],
+      share = coalitionShare(d, id);
+    return [
+      Math.round(setting.contests),
+      pc(setting.capacity),
+      pc(setting.input),
+      pc(setting.primary[3]),
+      (100 * setting.displaced).toFixed(1) + " pp",
+      share === null ? "N/A" : pc(share),
+    ];
+  };
+  const columns = [...(v.a ? [coverageCells(v.a)] : []), coverageCells(v.b)];
   const options = (i: number) =>
     Object.entries(labels[i]).map(([k, t]) => (
       <option value={k} key={k}>
-        {t}
+        {i === 2 ? choiceLabel(d, [m, f, k].join("-")) : t}
       </option>
     ));
   return (
@@ -264,11 +281,27 @@ function Reader({ d, mode }: { d: Study; mode: Source["mode"] }) {
           )}
         </div>
       </div>
+      <div className="presets">
+        <strong>Try an example{a ? " for B" : ""}</strong>
+        {presets(d).map(([id, label]) => (
+          <button
+            key={id}
+            aria-pressed={v.b === id}
+            onClick={() => go({ ...v, b: id })}
+          >
+            {label}
+          </button>
+        ))}
+        <p className="fine">
+          These examples are not forecasts. Each uses past votes for seven
+          independent MPs. The first two use historical recruitment.
+        </p>
+      </div>
       {v.a && (
         <div className="pin">
-          <b>A · Pinned</b> {title(v.a)}
+          <b>A · Pinned</b> {title(d, v.a)}
           <br />
-          <b>B · Editing</b> {title(v.b)}
+          <b>B · Editing</b> {title(d, v.b)}
           <br />
           {changed
             ? "Changed assumptions — " + changed + "."
@@ -276,7 +309,8 @@ function Reader({ d, mode }: { d: Study; mode: Source["mode"] }) {
         </div>
       )}
       <div className="sr-only" role="status">
-        {title(v.b)}. {insight} {copied}
+        {title(d, v.b)}. {most(b)} in {pc(Math.max(...b.outcomes) / N)} of runs.{" "}
+        {insight} {copied}
       </div>
       {copied && <p>{copied}</p>}
       <div className="workspace">
@@ -290,7 +324,7 @@ function Reader({ d, mode }: { d: Study; mode: Source["mode"] }) {
           </label>
           <p>{descriptions[m]}</p>
           <label>
-            2. Alternative first choices
+            2. If One Nation is absent
             <select
               value={r}
               disabled={m === "full"}
@@ -301,43 +335,59 @@ function Reader({ d, mode }: { d: Study; mode: Source["mode"] }) {
           </label>
           <p>
             {m === "full" ? (
-              "Nobody needs another first choice. All nine rules give the same result."
+              "One Nation stands everywhere, so no votes need to move. All nine rules give the same result."
             ) : r === "proportional" ? (
-              "Where One Nation is absent, split its vote in proportion to each remaining candidate’s support."
+              "Where One Nation is absent, split its votes in proportion to local support for the remaining candidates."
             ) : (
               <>
-                Where One Nation is absent, split any remainder proportionally
-                among all candidates, including{" "}
-                {directed === "Coalition" ? "the Coalition" : "Labor"}.{" "}
-                {x.recipient !== null && (
-                  <strong>
-                    {directed === "Coalition" ? "The Coalition" : "Labor"}{" "}
-                    receives {pc(x.recipient, 3)} of displaced votes in total.
-                  </strong>
+                Where One Nation is absent, give {fraction}% of its votes to{" "}
+                {directed} first.{" "}
+                {fraction < 100 && (
+                  <>
+                    Split the rest proportionally, including {directed}. The
+                    menu shows the combined share.
+                  </>
                 )}
               </>
             )}
           </p>
           <label>
-            3. Independent recognition
+            3. Sitting independents
             <select value={f} onChange={(e) => edit(1, e.target.value)}>
               {options(1)}
             </select>
           </label>
           <p>
-            {f === "five"
-              ? "Use prior votes for five more returning winners in existing ballot slots."
-              : "Keep the original Pass 4b matches. The five additional slots stay anonymous."}
+            Neither setting accounts for Roy Butler or Jacqui Scruby as
+            returning MPs.
           </p>
           <details>
-            <summary>Which five districts?</summary>
+            <summary>Which MPs are included?</summary>
             <p>
-              Lake Macquarie, Sydney, Wagga Wagga, Wakehurst and Wollondilly.
-              Evidence to 18 December 2026 concerns intentions to stand.
-              Nominations were unconfirmed. Both settings keep the same slots,
-              with no assumed retirements or extra candidacies.
+              Both settings use past votes for Helen Dalton (Murray) and Phil
+              Donato (Orange). The seven-MP setting also includes:
+            </p>
+            <ul className="list-disc pl-5">
+              {Object.entries(incumbents)
+                .filter(([, mp]) => mp.matched === "seven")
+                .map(([district, mp]) => (
+                  <li key={district}>
+                    {mp.name} ({district})
+                  </li>
+                ))}
+            </ul>
+            <p>
+              This changes whose previous result counts, not who stands.{" "}
+              <a href="/methodology">How the nine MPs are treated</a>.
             </p>
           </details>
+          <div className="live">
+            <b>
+              {a ? "B · " : ""}
+              {most(b)}
+            </b>{" "}
+            in {pc(Math.max(...b.outcomes) / N)} of runs
+          </div>
           <div className="jump">
             <a href="#results">See results ↓</a>
             <a href="#districts">Find your district ↓</a>
@@ -353,7 +403,7 @@ function Reader({ d, mode }: { d: Study; mode: Source["mode"] }) {
           {a && pair && (
             <div className="insight">
               <strong>{insight}</strong> The majority or hung outcome changes in{" "}
-              {pc(pair[93] / N, 3)} of paired runs.
+              {pc(pair[93] / N)} of paired runs.
               {top.length > 0 && (
                 <>
                   {" "}
@@ -404,13 +454,13 @@ function Reader({ d, mode }: { d: Study; mode: Source["mode"] }) {
                       ))}
                     </span>
                   </th>
-                  {a && <td>{pc(a.outcomes[i] / N, 3)}</td>}
+                  {a && <td>{pc(a.outcomes[i] / N)}</td>}
                   <td>
-                    <b>{pc(b.outcomes[i] / N, 3)}</b>
+                    <b>{pc(b.outcomes[i] / N)}</b>
                   </td>
                   {a && (
                     <td>
-                      {delta(((b.outcomes[i] - a.outcomes[i]) / N) * 100, 3)}
+                      {delta(((b.outcomes[i] - a.outcomes[i]) / N) * 100)}
                     </td>
                   )}
                 </tr>
@@ -421,7 +471,8 @@ function Reader({ d, mode }: { d: Study; mode: Source["mode"] }) {
             A majority requires 47 of 93 in the same run. Independents and
             Others cannot form a majority as a group. A hung parliament leaves
             who governs open. {a && "Δ pp is B minus A in percentage points."}{" "}
-            Zero means no such outcome in these runs.
+            Zero means no such outcome in these runs. Changes use unrounded
+            values.
           </p>
           <p className="fine">
             These scenarios have no independent validation. Historical tests
@@ -429,151 +480,135 @@ function Reader({ d, mode }: { d: Study; mode: Source["mode"] }) {
             <a href="/validation">See model tests</a>.
           </p>
           <a href="#settings">Change assumptions ↑</a>
+          <section>
+            <h2>Where do the votes go?</h2>
+            <p>
+              Statewide support assumes everyone can choose One Nation. Only
+              voters in districts with a candidate can do so on the ballot.
+              Coverage uses 2023 formal votes as a turnout proxy.
+            </p>
+            <table className="coverage">
+              <caption className="sr-only">
+                One Nation coverage and first preferences
+              </caption>
+              <thead>
+                <tr>
+                  <th>One Nation</th>
+                  {y && <th>A</th>}
+                  <th>{y ? "B" : "Mean"}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[
+                  "Districts contested",
+                  "Formal votes in those districts",
+                  "Simulated statewide input",
+                  "Realised first preferences",
+                  "Displaced share",
+                  "Coalition share of displaced votes",
+                ].map((k, i) => (
+                  <tr key={k}>
+                    <th scope="row">{k}</th>
+                    {columns.map((cells, j) => (
+                      <td key={j}>{cells[i]}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="fine">
+              Displacement is the difference in statewide percentage points. The
+              Coalition share includes any votes it gets from the proportional
+              split. N/A means no votes were displaced. These are alternative
+              first choices. Transfers and exhaustion happen later in the count.
+            </p>
+          </section>
+          <section>
+            <h2>How the 93 seats divide</h2>
+            <p>
+              Expected seats are averages across whole elections. They can be
+              fractional. Each strip spans 93 seats and uses unrounded means.
+              Figures below may differ slightly through rounding.
+            </p>
+            <div className="strips">
+              {[...(a ? [a] : []), b].map((s, i) => (
+                <div key={i}>
+                  <strong>{a ? (i ? "B" : "A") : ""}</strong>
+                  <div className="strip" aria-hidden="true">
+                    {s.seats.map((n, t) => (
+                      <span
+                        key={t}
+                        style={{
+                          width: (100 * n) / 93 + "%",
+                          background: colours[t],
+                        }}
+                      />
+                    ))}
+                  </div>
+                </div>
+              ))}
+              <b>47 · Majority</b>
+            </div>
+            <table className="seats">
+              <caption className="sr-only">
+                First preferences, mean seats and central seat ranges
+              </caption>
+              <thead>
+                <tr>
+                  {["Bloc", "First votes", "Mean", "80%", "95%"].map((k) => (
+                    <th key={k}>{k}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {blocs.map((name, i) => (
+                  <tr key={name}>
+                    <th scope="row">
+                      <i className="key" style={{ background: colours[i] }} />
+                      {name}
+                      {a && <small> B − A</small>}
+                    </th>
+                    <td>
+                      {y && <small>A {pc(y.primary[i])}</small>}
+                      {a ? "B " : ""}
+                      {pc(x.primary[i])}
+                      {y && (
+                        <small>
+                          {delta((x.primary[i] - y.primary[i]) * 100)} pp
+                        </small>
+                      )}
+                    </td>
+                    <td>
+                      {a && <small>A {a.seats[i].toFixed(1)}</small>}
+                      {a ? "B " : ""}
+                      <b>{b.seats[i].toFixed(1)}</b>
+                      {a && <small>{delta(b.seats[i] - a.seats[i])}</small>}
+                    </td>
+                    {[1, 0].map((k) => (
+                      <td key={k}>
+                        {a && (
+                          <small>
+                            A {a.intervals[i][k]}–{a.intervals[i][3 - k]}
+                          </small>
+                        )}
+                        {a ? "B " : ""}
+                        {b.intervals[i][k]}–{b.intervals[i][3 - k]}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="fine">
+              Central ranges show the middle 80% and 95% of seat counts for each
+              bloc. Endpoints are whole seats, so actual coverage can be higher.
+            </p>
+          </section>
         </div>
       </div>
-      <section>
-        <h2>Where do the votes go?</h2>
-        <p>
-          Statewide support assumes everyone can choose One Nation. Only voters
-          in districts with a candidate can do so on the ballot. Coverage uses
-          2023 formal votes as a turnout proxy.
-        </p>
-        <table className="coverage">
-          <caption className="sr-only">
-            One Nation coverage and first preferences
-          </caption>
-          <thead>
-            <tr>
-              <th>One Nation</th>
-              {y && <th>A</th>}
-              <th>{y ? "B" : "Mean"}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {[
-              "Districts contested",
-              "Formal votes in those districts",
-              "Simulated statewide input",
-              "Realised first preferences",
-              "Displaced share",
-              "Total to directed bloc",
-            ].map((k, i) => (
-              <tr key={k}>
-                <th scope="row">{k}</th>
-                {[...(y ? [y] : []), x].map((u, j) => (
-                  <td key={j}>
-                    {
-                      [
-                        u.contests.toFixed(2),
-                        pc(u.capacity, 2),
-                        pc(u.input, 2),
-                        pc(u.primary[3], 2),
-                        (100 * u.displaced).toFixed(2) + " pp",
-                        u.recipient === null
-                          ? "N/A"
-                          : pc(u.recipient, 3) +
-                            " · " +
-                            (j === 0 && v.a ? v.a : v.b)
-                              .split("-")[2]
-                              .replace(/\d/g, ""),
-                      ][i]
-                    }
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p className="fine">
-          Displacement is the difference in statewide percentage points. The
-          total directed bloc share includes its proportional portion of all
-          displaced votes. N/A means no directed bloc or no displaced votes.
-          These are alternative first choices. Transfers and exhaustion happen
-          later in the count.
-        </p>
-      </section>
-      <section>
-        <h2>How the 93 seats divide</h2>
-        <p>
-          Expected seats are averages across whole elections. They can be
-          fractional. Each strip spans 93 seats and uses unrounded means.
-          Figures below may differ slightly through rounding.
-        </p>
-        <div className="strips">
-          <b>47 · Majority</b>
-          {[...(a ? [a] : []), b].map((s, i) => (
-            <div key={i}>
-              <strong>{a ? (i ? "B" : "A") : ""}</strong>
-              <div className="strip" aria-hidden="true">
-                {s.seats.map((n, t) => (
-                  <span
-                    key={t}
-                    style={{
-                      width: (100 * n) / 93 + "%",
-                      background: colours[t],
-                    }}
-                  />
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-        <table className="seats">
-          <caption className="sr-only">
-            First preferences, mean seats and central seat ranges
-          </caption>
-          <thead>
-            <tr>
-              {["Bloc", "First votes", "Mean", "80%", "95%"].map((k) => (
-                <th key={k}>{k}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {blocs.map((name, i) => (
-              <tr key={name}>
-                <th scope="row">
-                  <i className="key" style={{ background: colours[i] }} />
-                  {name}
-                  {a && <small> B − A</small>}
-                </th>
-                <td>
-                  {y && <small>A {pc(y.primary[i], 2)}</small>}
-                  {a ? "B " : ""}
-                  {pc(x.primary[i], 2)}
-                  {y && (
-                    <small>
-                      {delta((x.primary[i] - y.primary[i]) * 100)} pp
-                    </small>
-                  )}
-                </td>
-                <td>
-                  {a && <small>A {a.seats[i].toFixed(2)}</small>}
-                  {a ? "B " : ""}
-                  <b>{b.seats[i].toFixed(2)}</b>
-                  {a && <small>{delta(b.seats[i] - a.seats[i])}</small>}
-                </td>
-                {[1, 0].map((k) => (
-                  <td key={k}>
-                    {a && (
-                      <small>
-                        A {a.intervals[i][k]}–{a.intervals[i][3 - k]}
-                      </small>
-                    )}
-                    {a ? "B " : ""}
-                    {b.intervals[i][k]}–{b.intervals[i][3 - k]}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p className="fine">
-          Central ranges show the middle 80% and 95% of seat counts for each
-          bloc. Endpoints are whole seats, so actual coverage can be higher.
-        </p>
-      </section>
       <Districts
+        field={f}
+        pinnedField={v.a?.split("-")[1]}
         d={d}
         a={a}
         b={b}

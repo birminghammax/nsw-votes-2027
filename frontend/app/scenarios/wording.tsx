@@ -14,7 +14,7 @@ export default function Wording({ mode }: { mode: Source["mode"] }) {
         if (!r.ok) throw Error();
         const n = await r.json();
         if (!Number.isFinite(n) || n < 0 || n > 100) throw Error();
-        set(n.toFixed(2) + "% of the model weight");
+        set(n.toFixed(1) + "% of the model weight");
       })
       .catch(() => set("weight unavailable"));
   }, [mode]);

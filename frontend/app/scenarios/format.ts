@@ -7,18 +7,15 @@ export const colours = [
   "var(--color-others)",
   "var(--color-ink)",
 ];
-export const pc = (x: number, n = 1) =>
-  x > 0 && x * 100 < 10 ** -n
-    ? "<" + (10 ** -n).toFixed(n) + "%"
-    : (x * 100).toFixed(n) + "%";
-export function delta(x: number, n = 2) {
-  if (Math.abs(x) < 1e-10) return (0).toFixed(n);
-  return (
-    (x > 0 ? "+" : "−") +
-    (Math.abs(x) < 10 ** -n
-      ? "<" + (10 ** -n).toFixed(n)
-      : Math.abs(x).toFixed(n))
-  );
+export function pc(x: number) {
+  if (x > 0 && x < 0.001) return "<0.1%";
+  if (x > 0.999 && x < 1) return ">99.9%";
+  return (x * 100).toFixed(1) + "%";
+}
+export function delta(x: number) {
+  if (Math.abs(x) < 1e-10) return "0.0";
+  if (Math.abs(x) < 0.1) return (x > 0 ? "↑" : "↓") + "<0.1";
+  return (x > 0 ? "+" : "−") + Math.abs(x).toFixed(1);
 }
 export function leaders(row: number[]) {
   const max = Math.max(...row);

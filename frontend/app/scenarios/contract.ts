@@ -20,16 +20,14 @@ export const coverage = {
   full: "All 93 districts",
 };
 export const identities = {
-  "4b": "Frozen identity matches",
-  five: "Five more incumbents",
+  "4b": "Use past votes for 2 MPs",
+  five: "Use past votes for 7 MPs",
 };
 export const rules = Object.fromEntries([
   ["proportional", "Proportional"],
   ...blocs
     .slice(0, 2)
-    .flatMap((b) =>
-      [25, 50, 75, 100].map((n) => [b + n, n + "% towards " + b]),
-    ),
+    .flatMap((b) => [25, 50, 75, 100].map((n) => [b + n, b + " first"])),
 ]);
 export const ids = Object.keys(coverage).flatMap((m) =>
   Object.keys(identities).flatMap((f) =>

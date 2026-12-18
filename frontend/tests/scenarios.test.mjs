@@ -12,7 +12,13 @@ import {
   validate,
   version,
 } from "../app/scenarios/contract.ts";
-import { leaders, delta } from "../app/scenarios/format.ts";
+import {
+  coalitionShare,
+  choiceLabel,
+  presets,
+} from "../app/scenarios/choices.ts";
+import { incumbents, unmatched } from "../app/scenarios/incumbents.ts";
+import { leaders, delta, pc } from "../app/scenarios/format.ts";
 
 const names = Array.from({ length: 93 }, (_, i) => "Example " + i);
 const d = fixture(names);
@@ -33,7 +39,7 @@ test("synthetic schema and all aligned comparisons round trip", () => {
     }
   assert.equal(pairs.size, 1540);
   assert.deepEqual(leaders([0, 1, 1, 0, 0, 1]), [1, 2, 5]);
-  assert.equal(delta(0), "0.00");
+  assert.equal(delta(0), "0.0");
 });
 test("reject unknown, mixed, incomplete and inconsistent data before rendering", () => {
   for (const breakIt of [
@@ -140,4 +146,48 @@ test("no public decision and no accidental substitution between modes", () => {
   assert.throws(() => permission(record, "changed", "b"));
   assert.throws(() => permission({ ...record, monthlyCost: 1 }, "a", "b"));
   assert.throws(() => permission({ ...record, evidence: {} }, "a", "b"));
+});
+
+test("round display only and distinguish rare events from zero and certainty", () => {
+  assert.equal(pc(0), "0.0%");
+  assert.equal(pc(1 / 50000), "<0.1%");
+  assert.equal(pc(49999 / 50000), ">99.9%");
+  assert.equal(pc(1), "100.0%");
+  assert.equal(pc(0.12345), "12.3%");
+  assert.equal(delta(-0.001), "↓<0.1");
+});
+test("replacement shares use the matching universal field and include the residual split", () => {
+  for (const id of ids) {
+    const value = coalitionShare(d, id);
+    const label = choiceLabel(d, id);
+    if (id.startsWith("full-")) {
+      assert.equal(value, null);
+      assert.equal(label, "No displaced votes");
+      continue;
+    }
+    const rule = id.split("-")[2];
+    const fraction = Number(rule.replace(/\D/g, "")) / 100;
+    const expected =
+      (rule.startsWith("Coalition") ? fraction : 0) +
+      ((1 - fraction) * 0.29) / 0.85;
+    assert.ok(Math.abs(value - expected) < 1e-9);
+    assert.ok(label.includes(pc(value) + " Coalition"));
+    if (rule.startsWith("Coalition"))
+      assert.ok(Math.abs(value - d.settings[id].recipient) < 1e-9);
+  }
+  assert.equal(presets(d).length, 3);
+  for (const [id] of presets(d)) assert.ok(ids.includes(id));
+});
+test("all nine sitting independents have an explicit treatment", () => {
+  const seats = Object.keys(incumbents);
+  assert.equal(seats.length, 9);
+  assert.deepEqual(
+    seats.filter((s) => unmatched(s, "five")),
+    ["Barwon", "Pittwater"],
+  );
+  assert.deepEqual(
+    seats.filter((s) => !unmatched(s, "4b")),
+    ["Murray", "Orange"],
+  );
+  assert.equal(unmatched("Terrigal", "five"), false);
 });

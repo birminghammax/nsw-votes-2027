@@ -1,3 +1,9 @@
+# Path A private editorial review
+
+The [nine-member audit](docs/path-a-independent-audit.md) flags sitting independents whose personal results are missing. Barwon and Pittwater remain unmatched under both settings. The explorer now shows total Coalition replacement shares, three examples, rounded figures, sticky desktop controls and separate redistribution and copyright dates. The archived study and frozen calibration are unchanged.
+
+Local checks passed for the export, 35 frontend tests, TypeScript, 5,184 comparisons, browser interactions, accessibility, 200% zoom, screen and print colours, private access and historical rollback. No hosted changes. Keep the missing candidate histories visible until a separate candidate study addresses them.
+
 # Path A.1 local checkpoint
 
 The existing export and freeze passed verification. All four scenario tests, 5,184 paired comparisons and the bundle checks passed. Personal review is pending. Production remains historical.

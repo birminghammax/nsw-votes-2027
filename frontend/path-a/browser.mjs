@@ -8,6 +8,7 @@ import { root, current } from "./release.mjs";
 import { checkHistory } from "../check-history.mjs";
 import { geometry, ids, example } from "../app/scenarios/contract.ts";
 
+import { pc } from "../app/scenarios/format.ts";
 const chrome = existsSync(
   "C:/Program Files/Google/Chrome/Application/chrome.exe",
 )
@@ -156,7 +157,7 @@ async function run(browser, app, local) {
   await page.getByText("Swap A and B").waitFor();
   for (
     let i = 0;
-    i < 7 &&
+    i < 11 &&
     !(await controls.nth(1).evaluate((el) => el === document.activeElement));
     i++
   )
@@ -205,7 +206,7 @@ async function run(browser, app, local) {
     const cells = await page.locator(".odds tbody td b").allInnerTexts();
     assert.deepEqual(
       cells,
-      [0, 4, 1, 2, 3].map((i) => (expected.outcomes[i] / 500).toFixed(3) + "%"),
+      [0, 4, 1, 2, 3].map((i) => pc(expected.outcomes[i] / 50000)),
     );
   }
   await page.reload();
@@ -235,6 +236,84 @@ async function run(browser, app, local) {
   await page.getByText(/Identical settings/).waitFor();
   await controls.nth(2).selectOption("4b");
   await page.getByText("Unpin A").click();
+  const presets = page.locator(".presets button");
+  await presets.nth(0).click();
+  assert.equal(await controls.nth(2).inputValue(), "five");
+  await page.getByText("Pin as A & compare").click();
+  await presets.nth(1).click();
+  assert.equal(await controls.nth(1).inputValue(), "Coalition50");
+  assert.equal(new URL(page.url()).searchParams.get("a"), example.b);
+  assert.equal(
+    await controls.nth(1).locator("option:checked").innerText(),
+    await presets.nth(1).innerText(),
+  );
+  await presets.nth(2).click();
+  assert.ok(await controls.nth(1).isDisabled());
+  await page.getByText("Reset", { exact: true }).click();
+  for (const [field, missing] of [
+    ["4b", 7],
+    ["five", 2],
+  ]) {
+    await controls.nth(2).selectOption(field);
+    assert.equal(
+      await page.locator('.district-map path[fill="url(#unmatched)"]').count(),
+      missing,
+    );
+    assert.equal(await page.locator(".scroll .omission").count(), missing);
+  }
+  for (const [seat, name] of [
+    ["Barwon", "Roy Butler"],
+    ["Pittwater", "Jacqui Scruby"],
+  ]) {
+    await page.locator(".detail input").fill(seat);
+    await page.keyboard.press("Enter");
+    await page
+      .locator(".detail .caution")
+      .getByText(name, { exact: false })
+      .first()
+      .waitFor();
+    assert.match(await page.locator(".detail .caution").innerText(), /Unnamed/);
+  }
+  await page.getByText("Reset", { exact: true }).click();
+  for (const media of ["screen", "print"]) {
+    await page.emulateMedia({ media });
+    const visual = await page.evaluate(() => {
+      const strip = document.querySelector(".strip");
+      const spans = [...strip.children];
+      const keys = [...document.querySelectorAll(".legend .key")];
+      const visible = (el) => {
+        const css = getComputedStyle(el);
+        return (
+          css.printColorAdjust === "exact" &&
+          (css.backgroundColor !== "rgba(0, 0, 0, 0)" ||
+            css.backgroundImage !== "none") &&
+          el.offsetHeight >= 12
+        );
+      };
+      return [
+        spans.length,
+        keys.length,
+        [...spans, ...keys].every(visible),
+        Math.abs(
+          spans.reduce((n, el) => n + el.getBoundingClientRect().width, 0) -
+            strip.clientWidth,
+        ) < 1,
+        getComputedStyle(strip, "::before").backgroundImage.includes(
+          "repeating-linear-gradient",
+        ),
+        getComputedStyle(document.querySelector(".assumptions")).position,
+      ];
+    });
+    assert.deepEqual(visual, [
+      6,
+      8,
+      true,
+      true,
+      true,
+      media === "print" ? "static" : "sticky",
+    ]);
+  }
+  await page.emulateMedia({ media: "screen" });
   const times = [];
   for (const id of ids) {
     const [m, f, r] = id.split("-");
@@ -257,6 +336,19 @@ async function run(browser, app, local) {
       { m, f, r },
     );
     times.push(elapsed);
+    assert.ok(!/\d+\.\d{2,}%/.test(await page.locator(".study").innerText()));
+    if (local && m !== "full") {
+      const x = app.data.settings[id];
+      const base = app.data.settings["full-" + f + "-proportional"];
+      const share = (x.primary[1] - base.primary[1]) / x.displaced;
+      if (r.startsWith("Coalition"))
+        assert.ok(Math.abs(share - x.recipient) < 1e-9);
+      assert.ok(
+        (
+          await controls.nth(1).locator("option:checked").innerText()
+        ).startsWith(pc(Math.round(share * 1e9) / 1e9) + " Coalition"),
+      );
+    }
     if (m !== "full")
       assert.equal(new URL(page.url()).searchParams.get("b"), id);
   }
@@ -276,7 +368,7 @@ async function run(browser, app, local) {
     assert.ok(await controls.nth(1).isDisabled());
     assert.match(
       await page.locator(".insight").innerText(),
-      /unchanged.*0\.000%/,
+      /unchanged.*0\.0%/,
     );
   }
   await page.getByText("Reset", { exact: true }).click();

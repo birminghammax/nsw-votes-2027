@@ -1,3 +1,4 @@
+import { incumbents } from "./incumbents";
 import Wording from "./wording";
 import type { Source } from "./contract";
 export default function Method({ mode }: { mode: Source["mode"] }) {
@@ -40,13 +41,56 @@ export default function Method({ mode }: { mode: Source["mode"] }) {
           votes. Intentions may change before nomination. Local breakthroughs,
           withdrawals and changes of party are particularly hard to model.
         </p>
+        <h3>Which sitting independents are recognised?</h3>
+        <p>
+          All nine seats have an independent in the simulated field. An unnamed
+          candidate does not get the sitting MP’s personal electoral history.
+          Neither choice assumes a retirement or adds candidates.
+        </p>
+        <table>
+          <caption>Use of earlier results for each independent MP</caption>
+          <thead>
+            <tr>
+              <th>District</th>
+              <th>Sitting MP</th>
+              <th>Past votes used</th>
+            </tr>
+          </thead>
+          <tbody>
+            {Object.entries(incumbents).map(([seat, mp]) => (
+              <tr key={seat}>
+                <th scope="row">{seat}</th>
+                <td>{mp.name}</td>
+                <td>
+                  {mp.matched === "both"
+                    ? "Both settings"
+                    : mp.matched === "seven"
+                      ? "Seven-MP setting only"
+                      : "Neither setting"}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="mt-4">
+          Roy Butler’s office confirmed his intention to run again in Barwon.
+          The study does not recognise his return. Jacqui Scruby’s 2024
+          Pittwater by-election win is also missing from its candidate
+          assumptions. Treat those district results with particular caution.{" "}
+          <a href="/sources">Evidence and limitations</a>.
+        </p>
+        <h3>Where do displaced votes go?</h3>
         <p>
           Where One Nation is absent, supporters must make another first choice
           in these simulations. Direct a fraction to Labor or the Coalition and
           the rest follows existing shares, including the recipient.
-          Alternatively, split everything proportionally. No survey we checked
-          establishes this behaviour. We hold formal turnout fixed, so
-          abstention and informal votes are outside the experiment.
+          Alternatively, split everything proportionally. The percentage in the
+          menu is the Coalition’s total share of displaced first choices across
+          NSW, including its share of the remainder. We calculate it from the
+          change in Coalition first votes compared with universal entry under
+          the same independent setting, divided by all displaced votes. No
+          survey we checked establishes this behaviour. We hold formal turnout
+          fixed, so abstention and informal votes are outside the experiment.
         </p>
       </section>
       <section>

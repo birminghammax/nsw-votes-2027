@@ -210,7 +210,7 @@ export default function Atlas(props: Options) {
             )}
           </div>
           <small>
-            Boundaries © State of New South Wales through NSW Electoral Commission, 2018.{" "}
+            2021 redistribution, first used in 2023. Boundaries © State of New South Wales through NSW Electoral Commission, 2018.{" "}
             <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
             {" "}Adapted for display. <a href="/api/boundaries">District boundaries (GeoJSON)</a>
           </small>
