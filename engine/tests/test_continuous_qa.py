@@ -11,6 +11,7 @@ from cryptography.exceptions import InvalidTag
 import auto_model
 from auto_poll import rows, seed
 from continuous.calendar import CLOSE, FIRST, slots, window
+from continuous.replay import check_poll_metadata
 from continuous.run import run
 from continuous.transport import Archive, encode, fingerprint
 import path_a
@@ -75,7 +76,10 @@ class InMemory:
         self.head = dict(old, id=self.pending, checked=update["checked"], partial=update["partial"])
         if "aggregate" in update:
             study = json.loads(update["aggregate"])
-            self.head.update(hash=fingerprint(study), version=study["version"], updated=update["updated"])
+            self.head.update(hash=fingerprint(study), version=study["version"], updated=update["updated"],
+                             pollInputs=deepcopy(update["pollInputs"]))
+            if self.fail == "lost-metadata":
+                self.head.pop("pollInputs")
         if self.fail == "lost-response":
             raise OSError("lost response")
         if self.fail == "wrong-hash":
@@ -150,6 +154,9 @@ def test_delayed_execution_quiet_week_and_partial_failure(monkeypatch):
     published = db.updates[0]
     assert published["average"] == pytest.approx([.31, .25, .12, .21, .11])
     assert [s["pollster"] for s in published["sources"]] == ["Resolve", "RedBridge"]
+    assert published["pollInputs"] == [
+        dict(start="2026-12-01", end="2026-12-06", sample=1300, percentages=[31, 25, 12, 21, 11]),
+    ] * 2
     study = json.loads(published["aggregate"])
     receipt = db.state["receipts"][db.current()["hash"]]["receipt"]
     assert receipt["evidence"] == fingerprint(rows(db.state["polls"], delayed))
@@ -164,7 +171,7 @@ def test_delayed_execution_quiet_week_and_partial_failure(monkeypatch):
     run(db, None, clock=lambda: START + WEEK, scan=intake(first, second), solve=unexpected)
     assert db.current()["checked"] != old["checked"] and not db.current()["partial"]
     assert set(db.updates[-1]) == {"checked", "partial"}
-    assert all(db.current()[k] == old[k] for k in ("hash", "version", "updated"))
+    assert all(db.current()[k] == old[k] for k in ("hash", "version", "updated", "pollInputs"))
     run(db, None, clock=lambda: CLOSE, manual=True, scan=unexpected, solve=unexpected)
     assert len(db.updates) == 2
 
@@ -218,7 +225,7 @@ def test_polling_closes_while_simulating():
 
 
 @pytest.mark.parametrize("error", ["model", "receipt", "write", "lost-response", "stale-page",
-                                    "wrong-hash", "lost-confirm"])
+                                    "wrong-hash", "lost-metadata", "lost-confirm"])
 def test_failed_run_recovers_the_checkpoint_without_refetch(error):
     db = InMemory()
     db.fail = error
@@ -237,7 +244,7 @@ def test_failed_run_recovers_the_checkpoint_without_refetch(error):
     assert db.state["waiting"] and not db.state["slot"]
     if error not in ("lost-confirm", "lost-response"):
         assert db.current() == old
-    if error in ("stale-page", "wrong-hash"):
+    if error in ("stale-page", "wrong-hash", "lost-metadata"):
         assert db.requests == ["/rollback"] and db.verified[-1] == old["id"]
     db.fail = None
     retry = START + timedelta(minutes=5)
@@ -379,6 +386,35 @@ def test_full_campaign_serialises_primary_backup_and_catchup():
         assert len(db.updates) == i + 1 and not db.pending
     run(db, None, clock=lambda: CLOSE, scan=unexpected, solve=unexpected, manual=True)
     assert len(db.updates) == 86 and len(db.state["receipts"]) == len(revisions)
+
+
+def test_metadata_replay_checks_public_rows_including_same_day_ties():
+    sources = [dict(pollster=name, published="2026-12-20", reported="2026-12-21")
+               for name in ("Resolve", "RedBridge")]
+    inputs = [dict(start=None, end=None, sample=n, percentages=[21, 23, 17, 25, 14])
+              for n in (1010, 1040)]
+    live = dict(version="fixture", hash="a" * 64, cutoff="2026-12-21", sources=sources)
+    surveys = [dict(**s, sample=f["sample"], start="2026-12-14", end=None, weight=.5,
+                    percentages={"Labor": 21, "Coalition": 23, "Greens": 17, "One Nation": 25, "All others": 14})
+               for s, f in zip(sources, inputs, strict=True)]
+    evidence = dict(schema="nsw-votes.evidence.v1", version="fixture", cutoff=live["cutoff"],
+                    snapshot=dict(sha256=live["hash"]), polling=dict(surveys=surveys))
+    check_poll_metadata(live, evidence, inputs, [.5, .5])
+    live["pollInputs"] = inputs
+    with pytest.raises(ValueError, match="fieldwork"):
+        check_poll_metadata(live, evidence, inputs, [.5, .5])
+    for row in surveys:
+        row["start"] = None
+    check_poll_metadata(live, evidence, inputs, [.5, .5])
+    with pytest.raises(ValueError, match="weight"):
+        check_poll_metadata(live, evidence, inputs, [.4, .6])
+    surveys.reverse()
+    with pytest.raises(ValueError, match="source"):
+        check_poll_metadata(live, evidence, inputs, [.5, .5])
+    surveys.reverse()
+    surveys[1]["percentages"]["Greens"] = 16
+    with pytest.raises(ValueError, match="share"):
+        check_poll_metadata(live, evidence, inputs, [.5, .5])
 
 
 def test_replay_allows_only_rounding_in_continuous_fields():

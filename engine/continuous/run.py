@@ -4,7 +4,7 @@ from hashlib import sha256
 import os
 
 from auto_model import forecast, polling_average
-from auto_poll import collect, rows, sources
+from auto_poll import collect, poll_inputs, rows, sources
 from pipeline.schedule import SYDNEY
 from .bootstrap import mean
 from .calendar import CLOSE, window
@@ -16,9 +16,10 @@ def require(ok, reason):
         raise ValueError(reason)
 
 
-def confirm(archive, old, release, expected_hash):
+def confirm(archive, old, release, expected_hash, expected_inputs):
     try:
         require(release["hash"] == expected_hash, "unexpected publication digest")
+        require(release.get("pollInputs") == expected_inputs, "unexpected poll metadata")
         archive.verify_retry(release)
     except Exception:
         archive.request("/rollback", {"id": release["id"]})
@@ -67,12 +68,13 @@ def publish(archive, state, old, inputs, solve, clock):
         print("Validated", len(cohort), "surveys,", len(study["settings"]), "settings,",
               len(study["districts"]), "districts,", study["draws"], "draws per setting")
         update.update(updated=clock().isoformat(), sources=sources(polls, at),
+                      pollInputs=poll_inputs(polls, at),
                       average=mean(receipt["average"]), aggregate=raw.decode())
         work.update(hash=expected, receipt=receipt, commit=os.getenv("GITHUB_SHA"))
         archive.save(state)
     require(clock() < CLOSE, "polling closed before promotion")
     release = archive.publish(old, update)
-    confirm(archive, old, release, expected)
+    confirm(archive, old, release, expected, update.get("pollInputs", old.get("pollInputs")))
     finish(archive, state, release)
 
 

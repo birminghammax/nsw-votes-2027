@@ -67,7 +67,7 @@ def rows(state, aware_datetime):
 
 
 def sources(state, aware_datetime):
-    """The only public fields. Never interpolate arbitrary outlet names, text or URLs."""
+    """Public citations. Never interpolate arbitrary outlet names, text or URLs."""
     result = []
     for w in _active(state, aware_datetime):
         check(w["firm"] in FIRMS.values() and w["credit"] in (None, DEMOS_CREDIT, TRACKER_CREDIT),
@@ -79,6 +79,17 @@ def sources(state, aware_datetime):
 
 def _fields(p):
     return p["start"], p["end"]
+
+
+def poll_inputs(state, aware_datetime):
+    """Public aggregate facts only, aligned one-for-one with sources()."""
+    facts = []
+    for wave in _active(state, aware_datetime):
+        _, _, labor, coalition, greens, _, sample, on = wave["row"]
+        residual = 100 - labor - coalition - greens - on
+        facts.append(dict(start=wave["start"], end=wave["end"], sample=sample,
+                          percentages=[labor, coalition, greens, on, residual]))
+    return facts
 
 
 def _match(a, b):

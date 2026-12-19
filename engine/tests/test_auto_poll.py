@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 import httpx
 import pytest
 
-from auto_poll import collect, rows, seed, sources
+from auto_poll import collect, poll_inputs, rows, seed, sources
 from auto_poll.feeds import RSS, TRACKER, SYDNEY, TRACKER_CREDIT
 from scrapers.base import RateLimiter
 from scrapers.http import Collector
@@ -17,6 +17,19 @@ CHART = "https://demosau.com/wp-content/uploads/DemosAU/nsw-poll-nov-2026.html"
 METHODS = "https://demosau.com/wp-content/uploads/2026/11/DemosAU_NSW_Poll_Methodology_Statement.pdf"
 NEWS = "https://demosau.com/news/fixture/"
 REPORT = "https://www.smh.com.au/politics/nsw/fixture"
+
+
+def test_public_survey_facts_are_aligned_and_exclude_intake_metadata():
+    data = seed([
+        ["2026-12-15", "Morgan", 29, 22.5, 14.5, 50, 2118, 23],
+        ["2026-01-01", "Morgan", 30, 31, 10, None, None, 12],
+        ["2026-08-30", "DemosAU", 32, 25, 13, None, 1028, 23],
+    ])
+    assert [s["pollster"] for s in sources(data, NOW)] == ["DemosAU", "Morgan"]
+    assert poll_inputs(data, NOW) == [
+        dict(start="2026-08-19", end="2026-08-26", sample=1028, percentages=[32, 25, 13, 23, 7]),
+        dict(start="2026-12-08", end=None, sample=2118, percentages=[29, 22.5, 14.5, 23, 11]),
+    ]
 
 
 def poll(firm="resolve", **changes):
